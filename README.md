@@ -124,6 +124,21 @@ For Cloudflare SPA routing, fallback routing to `/index.html` is used through th
 - Legal/privacy text is draft and needs review before public launch.
 - Database tests and full concurrency test automation require additional setup in a real Supabase test project.
 
+## Applying for real rewarded ads (later, not active)
+
+Before connecting a real ad network:
+
+1. Choose a provider and review its India, COPPA, consent and child-safety policies.
+2. Review rewarded-ad and GDPR/DPDP consent requirements with legal counsel.
+3. Add only a provider behind `src/ads/types.ts`; keep the interface unchanged.
+4. Implement `showRewardedAd` for reward/error/close events.
+5. Unlock only on an explicit `completed: true` reward event.
+6. Never unlock on close or error.
+7. Show a friendly no-ad message and preserve/return the 2-minute reservation.
+8. Add provider cookies/identifiers to the Privacy Policy and consent UI.
+9. Test real close, error, timeout and reward-completed flows.
+10. Do not add ad SDK code until the app owner approves the provider.
+
 ## Daily expiry and screenshot cleanup
 
 The cleanup function expires dated coupons and removes old private screenshots.

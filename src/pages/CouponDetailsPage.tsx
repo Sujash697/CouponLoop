@@ -7,6 +7,7 @@ import { Stamp } from '../components/Stamp';
 import { COINS } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import { supabase } from '../lib/supabase';
+import { testAdProvider } from '../ads/TestAdProvider';
 
 interface LiveCouponDetail {
   id: string;
@@ -41,6 +42,7 @@ export function CouponDetailsPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [adOpen, setAdOpen] = useState(false);
   const [adSeconds, setAdSeconds] = useState(5);
+  const [adError, setAdError] = useState<string | null>(null);
   const [reservedUntil, setReservedUntil] = useState<string | null>(null);
   const [secret, setSecret] = useState<{ code: string; pin: string | null; redeem_link: string | null } | null>(null);
 
@@ -74,17 +76,31 @@ export function CouponDetailsPage() {
 
   useEffect(() => {
     if (!adOpen) return;
+
+    setAdError(null);
     setAdSeconds(5);
-    const timer = window.setInterval(() => {
-      setAdSeconds((current) => {
-        if (current <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return current - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
+
+    const tick = (event: Event) => {
+      const detail = (event as CustomEvent<{ seconds: number }>).detail;
+      setAdSeconds(detail.seconds);
+    };
+    window.addEventListener('couponloop:test-ad-tick', tick);
+
+    testAdProvider.showRewardedAd(
+      (_reward) => {
+        setAdOpen(false);
+        void completeUnlock('ad');
+      },
+      (message) => {
+        setAdError(message);
+        setAdOpen(false);
+      },
+    );
+
+    return () => {
+      window.removeEventListener('couponloop:test-ad-tick', tick);
+      testAdProvider.cancel();
+    };
   }, [adOpen]);
 
   const startUnlock = async () => {
@@ -105,6 +121,7 @@ export function CouponDetailsPage() {
   };
 
   const cancelUnlock = async () => {
+    testAdProvider.cancel();
     if (!supabase || !id) return;
     await supabase.rpc('cancel_unlock', { p_coupon_id: id });
     setReservedUntil(null);
@@ -222,13 +239,14 @@ export function CouponDetailsPage() {
         <p>This reserves the coupon for you only. Cancelling or timing out releases it without taking coins.</p>
       </Modal>
 
-      <Modal open={adOpen} onClose={() => setAdOpen(false)} title="Test ad" actions={<><Button variant="secondary" onClick={() => void cancelUnlock()}>Close early</Button><Button disabled={adSeconds > 0} onClick={() => void completeUnlock('ad')}>{adSeconds > 0 ? `Watch ${adSeconds}s` : 'Finish ad & unlock'}</Button></>}>
+      <Modal open={adOpen} onClose={() => void cancelUnlock()} title="Test ad" actions={<><Button variant="secondary" onClick={() => void cancelUnlock()}>Close ad</Button><Button disabled={adSeconds > 0}> {adSeconds > 0 ? `Reward in ${adSeconds}s` : 'Reward complete'} </Button></>}>
         <div className="rounded-[6px] border border-marigold/50 bg-marigold-soft p-5 text-center">
           <p className="font-heading text-[22px] font-bold text-ink">Test advertisement</p>
-          <p className="mt-2 text-[14px] text-ink-muted">Clearly labelled fake ad. Closing early releases the reservation.</p>
-          <p className="mt-4 text-[34px] font-bold text-tomato" aria-live="polite">{adSeconds > 0 ? adSeconds : 'Complete'}</p>
+          <p className="mt-2 text-[14px] text-ink-muted">Clearly labelled fake ad. Closing or an ad error releases the reservation; it never unlocks the coupon.</p>
+          <p className="mt-4 text-[34px] font-bold text-tomato" aria-live="polite">{adSeconds > 0 ? adSeconds : 'Reward complete'}</p>
         </div>
       </Modal>
+      {adError ? <div className="rounded-[6px] border border-danger/30 bg-danger-soft px-4 py-3 text-[14px] text-danger" role="alert">{adError}</div> : null}
     </div>
   );
 }

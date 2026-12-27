@@ -14,6 +14,9 @@ export function PrivacyPage() {
       <Section title="Screenshots and retention">
         <p>Screenshots are stored in private storage. Only you (the uploader) and the admin can view them. Screenshots are deleted 30 days after a case is closed. For a coupon that expires unused, screenshots are deleted 30 days after expiry.</p>
       </Section>
+      <Section title="Advertising and cookies">
+        <p>The app may show clearly labelled test advertisements. When a real rewarded-ad provider is added, it may set or read cookies, identifiers or advertising preferences depending on that provider’s policy and applicable consent requirements. We do not use advertising cookies by this test-provider setup. A real provider is not active yet.</p>
+      </Section>
       <Section title="What to avoid sharing">
         <p>Please hide address, phone number, and payment details in screenshots. Do not share coupons that need an OTP, login, or that are not allowed to be passed on.</p>
       </Section>
@@ -42,6 +45,9 @@ export function TermsPage() {
       <Section title="Coins">
         <p>Coins have no money value. They cannot be bought, transferred, or withdrawn. Sharers earn coins only when use of their coupon is proven and approved by the admin.</p>
       </Section>
+      <Section title="Advertising and rewarded unlocks">
+        <p>Normal coupons may offer a test ad or coin option. A coupon unlock happens only after the ad provider reports that the rewarded action completed. Closing or an ad error does not grant or unlock anything. Ad availability is not guaranteed. Real rewarded-ad providers require separate policy review and approval before use.</p>
+      </Section>
       <Section title="Fair use">
         <p>Do not submit fake, used, or duplicate coupons, or fake proofs. The admin may block users who abuse the service. Blocked users cannot upload, unlock, or earn.</p>
       </Section>
@@ -69,6 +75,7 @@ export function ContactPage() {
 
         </div>
         <div className="mt-5 space-y-2 text-[14px] text-ink-muted">
+          <p><strong className="text-ink">Advertising questions:</strong> The current ad is a clearly labelled test ad, not a real advertiser or tracking network.</p>
           <p><strong className="text-ink">For removal requests</strong>, include the coupon brand, what was wrong, and any link/screenshot that helps us find it.</p>
           <p><strong className="text-ink">For account issues</strong>, include the email you signed in with.</p>
         </div>
