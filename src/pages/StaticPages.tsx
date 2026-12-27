@@ -66,7 +66,7 @@ export function ContactPage() {
           <p className="mt-1 text-[16px] font-semibold text-ink">
             <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>
           </p>
-          <p className="mt-2 text-[13px] text-ink-muted">Replace this with your real support email before launch (set in <code className="rounded bg-cream-deep px-1 py-0.5">src/config/site.ts</code>).</p>
+
         </div>
         <div className="mt-5 space-y-2 text-[14px] text-ink-muted">
           <p><strong className="text-ink">For removal requests</strong>, include the coupon brand, what was wrong, and any link/screenshot that helps us find it.</p>
