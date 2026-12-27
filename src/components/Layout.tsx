@@ -17,15 +17,12 @@ export function Layout() {
   const [signInError, setSignInError] = useState<string | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
-  const [updateAvailable, setUpdateAvailable] = useState(false);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
 
   useEffect(() => {
-    const appUpdate = () => setUpdateAvailable(true);
-    window.addEventListener('couponloop:app-update', appUpdate);
     const online = () => setIsOffline(false);
     const offline = () => setIsOffline(true);
     window.addEventListener('online', online);
@@ -33,7 +30,6 @@ export function Layout() {
     return () => {
       window.removeEventListener('online', online);
       window.removeEventListener('offline', offline);
-      window.removeEventListener('couponloop:app-update', appUpdate);
     };
   }, []);
 
@@ -55,13 +51,6 @@ export function Layout() {
       >
         Skip to content
       </a>
-
-      {updateAvailable ? (
-        <div className="border-b-2 border-marigold/50 bg-marigold-soft px-4 py-3 text-center text-[13px] text-[#5a3e00]" role="status">
-          <strong>A new version is available.</strong>{' '}
-          <button type="button" className="ml-1 font-bold underline" onClick={() => window.location.reload()}>Reload now</button>
-        </div>
-      ) : null}
 
       {isOffline ? (
         <div className="border-b-2 border-marigold/50 bg-marigold-soft px-4 py-3 text-center text-[13px] text-[#5a3e00]" role="status">

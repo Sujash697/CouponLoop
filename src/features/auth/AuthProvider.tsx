@@ -126,6 +126,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         Object.keys(sessionStorage).forEach((key) => {
           if (key.startsWith('couponloop:')) sessionStorage.removeItem(key);
         });
+
+        window.location.replace(window.location.origin + '/');
       },
     }),
     [loading, session, profile],

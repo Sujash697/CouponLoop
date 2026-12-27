@@ -7,7 +7,7 @@ import { registerSW } from 'virtual:pwa-register';
 
 registerSW({
   onNeedRefresh() {
-    window.dispatchEvent(new CustomEvent('couponloop:app-update'));
+    // Update checks are intentionally quiet. Reloading is left to the user.
   },
   onOfflineReady() {
     window.dispatchEvent(new CustomEvent('couponloop:offline-ready'));
