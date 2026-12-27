@@ -1,11 +1,11 @@
 // CouponLoop: scheduled screenshot retention cleanup.
 // Deploy as a Supabase Edge Function and schedule it daily.
-// SUPABASE_SERVICE_ROLE_KEY must exist only in Supabase secrets, never in VITE_ env vars.
+// The SERVICE_ROLE_KEY secret must exist only in Supabase secrets, never in VITE_ env vars.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.121.0';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL');
-const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+const serviceRoleKey = Deno.env.get('SERVICE_ROLE_KEY');
 
 Deno.serve(async () => {
   if (!supabaseUrl || !serviceRoleKey) {
