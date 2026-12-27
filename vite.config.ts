@@ -1,0 +1,49 @@
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'prompt',
+      includeAssets: ['favicon.svg', 'pwa-192.png', 'pwa-512.png'],
+      manifest: {
+        name: 'CouponLoop',
+        short_name: 'CouponLoop',
+        description: 'Pass on a coupon. Pick one up.',
+        theme_color: '#c93a2b',
+        background_color: '#fbf6ee',
+        display: 'standalone',
+        scope: '/',
+        start_url: '/',
+        icons: [
+          {
+            src: 'pwa-192.png',
+            sizes: '192x192',
+            type: 'image/png',
+          },
+          {
+            src: 'pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+          },
+          {
+            src: 'pwa-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        // Never cache API calls or storage (coupon codes/screenshots are private).
+        navigateFallback: '/index.html',
+        runtimeCaching: [],
+      },
+    }),
+  ],
+});

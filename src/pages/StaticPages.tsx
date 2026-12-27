@@ -1,0 +1,115 @@
+import { SITE } from '../config/site';
+
+export function PrivacyPage() {
+  return (
+    <article className="mx-auto max-w-2xl space-y-5">
+      <Header eyebrow="Legal" title="Privacy policy" />
+      <DraftBanner />
+      <Section title="What we collect">
+        <p>When you sign in (Phase 2), we collect your name and email from Google. When you share a coupon, we collect the coupon details you enter and the screenshot you upload. When you report a result, we collect your report and any screenshot you upload.</p>
+      </Section>
+      <Section title="How we use it">
+        <p>We use this information to run the service: show coupons, handle unlocks, review proofs, manage coins, and prevent abuse. We do not sell your personal information.</p>
+      </Section>
+      <Section title="Screenshots and retention">
+        <p>Screenshots are stored in private storage. Only you (the uploader) and the admin can view them. Screenshots are deleted 30 days after a case is closed. For a coupon that expires unused, screenshots are deleted 30 days after expiry.</p>
+      </Section>
+      <Section title="What to avoid sharing">
+        <p>Please hide address, phone number, and payment details in screenshots. Do not share coupons that need an OTP, login, or that are not allowed to be passed on.</p>
+      </Section>
+      <Section title="Your choices">
+        <p>You can ask us to remove your data or a listing by contacting us. See the Contact page.</p>
+      </Section>
+      <p className="text-[13px] text-ink-muted">Last updated: April 2026 (draft).</p>
+    </article>
+  );
+}
+
+export function TermsPage() {
+  return (
+    <article className="mx-auto max-w-2xl space-y-5">
+      <Header eyebrow="Legal" title="Terms of use" />
+      <DraftBanner />
+      <Section title="Not affiliated with brands">
+        <p>{SITE.name} is not affiliated with, endorsed by, or sponsored by any brand (including Google, Google Pay, Amazon, Swiggy, Zomato, or others). Brand names are used only to describe the coupon.</p>
+      </Section>
+      <Section title="Coupons are not guaranteed">
+        <p>Coupons are shared by other users. Admin review checks that details look complete — it does <strong>not</strong> guarantee a code will work. A coupon may be invalid, expired, already used, or subject to conditions.</p>
+      </Section>
+      <Section title="Only allowed coupons">
+        <p>Only share personal, one-time, transferable coupons. Do not share public codes, gift cards, account-linked offers, cashback, or anything needing an OTP or login. You must have the right to pass the coupon on.</p>
+      </Section>
+      <Section title="Coins">
+        <p>Coins have no money value. They cannot be bought, transferred, or withdrawn. Sharers earn coins only when use of their coupon is proven and approved by the admin.</p>
+      </Section>
+      <Section title="Fair use">
+        <p>Do not submit fake, used, or duplicate coupons, or fake proofs. The admin may block users who abuse the service. Blocked users cannot upload, unlock, or earn.</p>
+      </Section>
+      <Section title="Removal requests">
+        <p>If you believe a listing should be removed (for example, it should not have been shared), contact us and we will review it.</p>
+      </Section>
+      <p className="text-[13px] text-ink-muted">Last updated: April 2026 (draft).</p>
+    </article>
+  );
+}
+
+export function ContactPage() {
+  return (
+    <article className="mx-auto max-w-2xl space-y-5">
+      <Header eyebrow="Help" title="Contact" />
+      <div className="rounded-[8px] border-2 border-line-dark bg-paper p-5 sm:p-6">
+        <p className="text-[15px] leading-relaxed text-ink">
+          Need help, want to report a problem, or request removal of a listing? Reach out.
+        </p>
+        <div className="mt-4 rounded-[6px] border border-line bg-cream px-4 py-4">
+          <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-ink-muted">Email</p>
+          <p className="mt-1 text-[16px] font-semibold text-ink">
+            <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>
+          </p>
+          <p className="mt-2 text-[13px] text-ink-muted">Replace this with your real support email before launch (set in <code className="rounded bg-cream-deep px-1 py-0.5">src/config/site.ts</code>).</p>
+        </div>
+        <div className="mt-5 space-y-2 text-[14px] text-ink-muted">
+          <p><strong className="text-ink">For removal requests</strong>, include the coupon brand, what was wrong, and any link/screenshot that helps us find it.</p>
+          <p><strong className="text-ink">For account issues</strong>, include the email you signed in with.</p>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function NotFoundPage() {
+  return (
+    <div className="mx-auto max-w-xl rounded-[8px] border-2 border-dashed border-line-dark bg-paper px-6 py-14 text-center">
+      <p className="font-heading text-[56px] font-extrabold leading-none text-tomato">404</p>
+      <h1 className="mt-3 font-heading text-3xl font-bold text-ink">This page isn’t here</h1>
+      <p className="mt-2 text-[15px] text-ink-muted">The link may be wrong, or the page moved.</p>
+      <a href="/" className="mt-5 inline-block font-semibold text-tomato">Go to the coupon bazaar</a>
+    </div>
+  );
+}
+
+function Header({ eyebrow, title }: { eyebrow: string; title: string }) {
+  return (
+    <div>
+      <p className="font-heading text-[13px] font-bold uppercase tracking-[0.16em] text-tomato">{eyebrow}</p>
+      <h1 className="mt-2 font-heading text-[34px] font-extrabold text-ink">{title}</h1>
+    </div>
+  );
+}
+
+function DraftBanner() {
+  return (
+    <div className="rounded-[6px] border border-marigold/50 bg-marigold-soft px-4 py-3 text-[13px] leading-relaxed text-[#5a3e00]">
+      <strong>Draft:</strong> this text is a starter template for the project and needs review before real launch.
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-[8px] border-2 border-line bg-paper p-5">
+      <h2 className="font-heading text-[20px] font-bold text-ink">{title}</h2>
+      <div className="mt-2 text-[15px] leading-relaxed text-ink-muted">{children}</div>
+    </section>
+  );
+}
