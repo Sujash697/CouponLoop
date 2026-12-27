@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { SITE } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import { applyTheme, getInitialTheme, type ThemeMode } from '../lib/theme';
+import type { InstallPromptEvent } from '../lib/installPrompt';
 
 const navItems = [
   { to: '/', label: 'Get', icon: TicketIcon },
@@ -17,10 +18,20 @@ export function Layout() {
   const [signInError, setSignInError] = useState<string | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    const promptReady = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', promptReady);
+    return () => window.removeEventListener('beforeinstallprompt', promptReady);
+  }, []);
 
   useEffect(() => {
     const online = () => setIsOffline(false);
@@ -81,6 +92,19 @@ export function Layout() {
           </NavLink>
 
           <div className="flex items-center gap-3">
+            {installPrompt ? (
+              <button
+                type="button"
+                className="hidden min-h-[40px] items-center rounded-[6px] border-2 border-line-dark bg-paper px-3 text-[13px] font-semibold text-ink hover:bg-cream-deep sm:inline-flex"
+                onClick={async () => {
+                  await installPrompt.prompt();
+                  await installPrompt.userChoice;
+                  setInstallPrompt(null);
+                }}
+              >
+                Install app
+              </button>
+            ) : null}
             <button
               type="button"
               className="theme-toggle-button"

@@ -6,7 +6,7 @@ export function PrivacyPage() {
       <Header eyebrow="Legal" title="Privacy policy" />
       <DraftBanner />
       <Section title="What we collect">
-        <p>When you sign in (Phase 2), we collect your name and email from Google. When you share a coupon, we collect the coupon details you enter and the screenshot you upload. When you report a result, we collect your report and any screenshot you upload.</p>
+        <p>When you sign in, we collect your name and email from Google. When you share a coupon, we collect the coupon details you enter and the screenshot you upload. When you report a result, we collect your report and any screenshot you upload.</p>
       </Section>
       <Section title="How we use it">
         <p>We use this information to run the service: show coupons, handle unlocks, review proofs, manage coins, and prevent abuse. We do not sell your personal information.</p>
@@ -20,7 +20,7 @@ export function PrivacyPage() {
       <Section title="Your choices">
         <p>You can ask us to remove your data or a listing by contacting us. See the Contact page.</p>
       </Section>
-      <p className="text-[13px] text-ink-muted">Last updated: April 2026 (draft).</p>
+      <p className="text-[13px] text-ink-muted">Last updated: December 2026 (draft).</p>
     </article>
   );
 }
@@ -48,7 +48,7 @@ export function TermsPage() {
       <Section title="Removal requests">
         <p>If you believe a listing should be removed (for example, it should not have been shared), contact us and we will review it.</p>
       </Section>
-      <p className="text-[13px] text-ink-muted">Last updated: April 2026 (draft).</p>
+      <p className="text-[13px] text-ink-muted">Last updated: December 2026 (draft).</p>
     </article>
   );
 }
@@ -100,7 +100,7 @@ function Header({ eyebrow, title }: { eyebrow: string; title: string }) {
 function DraftBanner() {
   return (
     <div className="rounded-[6px] border border-marigold/50 bg-marigold-soft px-4 py-3 text-[13px] leading-relaxed text-[#5a3e00]">
-      <strong>Draft:</strong> this text is a starter template for the project and needs review before real launch.
+      <strong>Legal draft:</strong> review this text with a qualified legal professional before public launch.
     </div>
   );
 }
