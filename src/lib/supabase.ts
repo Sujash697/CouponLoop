@@ -5,7 +5,7 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undef
 
 /**
  * True when Supabase env vars are present. The app can still render
- * sample-data screens without Supabase (Phase 1), but auth/data features need it.
+ * preview mode without Supabase, but auth/data features need it.
  */
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 

@@ -103,16 +103,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!client) return { error: 'Supabase is not configured yet.' };
         const { error } = await client.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: window.location.origin },
+          options: {
+            redirectTo: window.location.origin,
+            queryParams: {
+              prompt: 'select_account consent',
+            },
+          },
         });
         return error ? { error: error.message } : {};
       },
       signOut: async () => {
         const client = supabase;
         if (!client) return;
-        await client.auth.signOut();
+        await client.auth.signOut({ scope: 'local' });
         setSession(null);
         setProfile(null);
+
+        // Clear app-owned saved user state. Theme preference is intentionally kept.
+        Object.keys(localStorage).forEach((key) => {
+          if (key.startsWith('couponloop:')) localStorage.removeItem(key);
+        });
+        Object.keys(sessionStorage).forEach((key) => {
+          if (key.startsWith('couponloop:')) sessionStorage.removeItem(key);
+        });
       },
     }),
     [loading, session, profile],

@@ -6,7 +6,7 @@ export const SITE = {
   tagline: 'Pass on a coupon. Pick one up.',
   description:
     'Share unused one-time coupons and grab one when you need it. A small bazaar of real savings.',
-  contactEmail: 'hello@couponloop.in', // replace with your real contact email
+  contactEmail: 'support@couponloop.in', // replace with your real support email before public launch
 } as const;
 
 export const COINS = {

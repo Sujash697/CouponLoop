@@ -71,7 +71,7 @@ export function Layout() {
 
       {!configured ? (
         <div className="border-b-2 border-marigold/50 bg-marigold-soft px-4 py-2 text-center text-[13px] text-[#5a3e00]">
-          <strong>Setup needed:</strong> Supabase isn’t connected yet. The app is showing sample data. See the README for Phase 2 setup.
+          <strong>Setup needed:</strong> Supabase isn’t connected yet. Real app features will appear after Supabase is configured.
         </div>
       ) : null}
 
