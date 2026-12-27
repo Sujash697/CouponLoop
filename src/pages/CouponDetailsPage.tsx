@@ -58,7 +58,11 @@ export function CouponDetailsPage() {
         p_offset: 0,
       });
       if (!active) return;
-      if (rpcError) setError(rpcError.message);
+      if (rpcError) {
+        setError(navigator.onLine
+          ? 'Coupon details could not be loaded. Please retry.'
+          : 'You are offline. Reconnect to view this coupon.');
+      }
       else {
         const row = ((data ?? []) as LiveCouponDetail[]).find((item) => item.id === id) ?? null;
         setCoupon(row);

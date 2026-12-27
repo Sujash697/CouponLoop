@@ -36,6 +36,13 @@ export function HomePage() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadCoupons = async () => {
+    if (!navigator.onLine) {
+      setLoading(false);
+      setLiveCoupons([]);
+      setLoadError('You are offline. Reconnect to view live coupons.');
+      return;
+    }
+
     setLoading(true);
     setLoadError(null);
     if (!supabase || !configured) {
@@ -53,7 +60,11 @@ export function HomePage() {
     });
 
     if (error) {
-      setLoadError(error.message);
+      if (!navigator.onLine) {
+        setLoadError('You are offline. Reconnect to view live coupons.');
+      } else {
+        setLoadError('Coupons could not be loaded. Check your connection and try again.');
+      }
       setLiveCoupons([]);
     } else {
       const rows = (data ?? []) as LiveCouponRow[];
@@ -82,8 +93,15 @@ export function HomePage() {
 
   useEffect(() => {
     if (!authLoading && configured) void loadCoupons();
-    // Category/tier changes trigger reload explicitly below.
   }, [authLoading, configured, category, tier]);
+
+  useEffect(() => {
+    const retryOnline = () => {
+      if (configured && !authLoading) void loadCoupons();
+    };
+    window.addEventListener('online', retryOnline);
+    return () => window.removeEventListener('online', retryOnline);
+  }, [configured, authLoading, category, tier]);
 
   const coupons = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -177,8 +195,15 @@ export function HomePage() {
       </section>
 
       {loadError ? (
-        <div className="rounded-[6px] border border-danger/30 bg-danger-soft px-4 py-3 text-[14px] text-danger" role="alert">
-          {loadError}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-danger/30 bg-danger-soft px-4 py-3 text-[14px] text-danger" role="alert">
+          <span>{loadError}</span>
+          <button
+            type="button"
+            className="rounded-[5px] border border-line-dark bg-paper px-3 py-1.5 font-semibold text-ink"
+            onClick={() => void loadCoupons()}
+          >
+            Retry
+          </button>
         </div>
       ) : null}
 
