@@ -114,7 +114,7 @@ For Cloudflare SPA routing, fallback routing to `/index.html` is used through th
 - Supabase free projects can pause after inactivity. Resume it from the Supabase dashboard.
 - Export/back up important database data before making schema changes.
 - Free-plan limits and Cloudflare/Supabase terms can change; check current official plans before launch.
-- Screenshot cleanup and scheduled expiry require deployment/scheduling in Supabase.
+- Screenshot cleanup and scheduled expiry require deploying `supabase/functions/cleanup-screenshots` and scheduling `supabase/scripts/schedule_cleanup.sql` as shown below.
 
 ## Known limitations
 
@@ -123,6 +123,40 @@ For Cloudflare SPA routing, fallback routing to `/index.html` is used through th
 - Google OAuth testing mode limits sign-ins until the Google app is published/verified.
 - Legal/privacy text is draft and needs review before public launch.
 - Database tests and full concurrency test automation require additional setup in a real Supabase test project.
+
+## Daily expiry and screenshot cleanup
+
+The cleanup function expires dated coupons and removes old private screenshots.
+
+1. Install the Supabase CLI locally.
+2. Link the project:
+
+```bash
+supabase login
+supabase link --project-ref YOUR_PROJECT_REF
+```
+
+3. Set the service-role secret only in Supabase secrets:
+
+```bash
+supabase secrets set SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
+```
+
+4. Deploy the function:
+
+```bash
+supabase functions deploy cleanup-screenshots --no-verify-jwt
+```
+
+5. In Supabase Dashboard, review `supabase/scripts/schedule_cleanup.sql`, replace the project URL and authorization secret placeholders, then run it manually in SQL Editor.
+
+The scheduled job runs daily at 03:00 UTC. Cleanup screenshots:
+- 30 days after a closed report/case
+- 30 days after an unused coupon expires
+
+No-expiry coupons are not expired automatically.
+
+Do not put the service-role key in `.env.local`, Cloudflare variables, or GitHub.
 
 ## Project structure
 
