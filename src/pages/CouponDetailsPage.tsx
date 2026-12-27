@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { CoinBadge } from '../components/CoinBadge';
@@ -23,7 +23,6 @@ interface LiveCouponDetail {
   source: string | null;
   where_to_use: string | null;
   offer_type: string | null;
-  sharer_name: string | null;
 }
 
 function formatExpiry(isoDate: string | null, hasNoExpiry: boolean): string {
@@ -45,6 +44,7 @@ export function CouponDetailsPage() {
   const [adError, setAdError] = useState<string | null>(null);
   const [reservedUntil, setReservedUntil] = useState<string | null>(null);
   const [secret, setSecret] = useState<{ code: string; pin: string | null; redeem_link: string | null } | null>(null);
+  const adTickHandler = useRef<((event: Event) => void) | null>(null);
 
   useEffect(() => {
     if (!configured || !supabase || !id) return;
@@ -52,56 +52,22 @@ export function CouponDetailsPage() {
     void (async () => {
       setLoading(true);
       setError(null);
-      const { data, error: rpcError } = await supabase.rpc('list_coupons', {
-        p_search: null,
-        p_category: null,
-        p_tier: null,
-        p_limit: 50,
-        p_offset: 0,
+      const { data, error: rpcError } = await supabase.rpc('public_coupon_preview', {
+        p_coupon_id: id,
       });
       if (!active) return;
       if (rpcError) {
         setError(navigator.onLine
           ? 'Coupon details could not be loaded. Please retry.'
           : 'You are offline. Reconnect to view this coupon.');
-      }
-      else {
-        const row = ((data ?? []) as LiveCouponDetail[]).find((item) => item.id === id) ?? null;
-        setCoupon(row);
+      } else {
+        const rows = (data ?? []) as LiveCouponDetail[];
+        setCoupon(rows[0] ?? null);
       }
       setLoading(false);
     })();
     return () => { active = false; };
   }, [configured, id]);
-
-  useEffect(() => {
-    if (!adOpen) return;
-
-    setAdError(null);
-    setAdSeconds(5);
-
-    const tick = (event: Event) => {
-      const detail = (event as CustomEvent<{ seconds: number }>).detail;
-      setAdSeconds(detail.seconds);
-    };
-    window.addEventListener('couponloop:test-ad-tick', tick);
-
-    testAdProvider.showRewardedAd(
-      (_reward) => {
-        setAdOpen(false);
-        void completeUnlock('ad');
-      },
-      (message) => {
-        setAdError(message);
-        setAdOpen(false);
-      },
-    );
-
-    return () => {
-      window.removeEventListener('couponloop:test-ad-tick', tick);
-      testAdProvider.cancel();
-    };
-  }, [adOpen]);
 
   const startUnlock = async () => {
     setError(null);
@@ -122,6 +88,10 @@ export function CouponDetailsPage() {
 
   const cancelUnlock = async () => {
     testAdProvider.cancel();
+    if (adTickHandler.current) {
+      window.removeEventListener('couponloop:test-ad-tick', adTickHandler.current);
+      adTickHandler.current = null;
+    }
     if (!supabase || !id) return;
     await supabase.rpc('cancel_unlock', { p_coupon_id: id });
     setReservedUntil(null);
@@ -152,6 +122,41 @@ export function CouponDetailsPage() {
     const rows = (secretResult.data ?? []) as Array<{ code: string; pin: string | null; redeem_link: string | null }>;
     setSecret(rows[0] ?? null);
     setMessage('Coupon unlocked. Use it soon and report the result later.');
+  };
+
+  const startTestAd = () => {
+    setAdError(null);
+    setAdSeconds(5);
+    setAdOpen(true);
+
+    const tick = (event: Event) => {
+      const detail = (event as CustomEvent<{ seconds: number }>).detail;
+      setAdSeconds(detail.seconds);
+    };
+    adTickHandler.current = tick;
+    window.addEventListener('couponloop:test-ad-tick', tick);
+
+    testAdProvider.showRewardedAd(
+      (reward) => {
+        if (adTickHandler.current) {
+          window.removeEventListener('couponloop:test-ad-tick', adTickHandler.current);
+          adTickHandler.current = null;
+        }
+        if (reward.completed) {
+          setAdOpen(false);
+          void completeUnlock('ad');
+        }
+      },
+      (unavailableMessage) => {
+        if (adTickHandler.current) {
+          window.removeEventListener('couponloop:test-ad-tick', adTickHandler.current);
+          adTickHandler.current = null;
+        }
+        setAdError(unavailableMessage);
+        setAdOpen(false);
+        void cancelUnlock();
+      },
+    );
   };
 
   if (loading) return <div className="rounded-[8px] border-2 border-line bg-paper px-6 py-10 text-center text-ink-muted">Loading coupon…</div>;
@@ -204,7 +209,6 @@ export function CouponDetailsPage() {
 
           <dl className="grid gap-4 sm:grid-cols-2">
             <div><dt className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink-muted">Valid till</dt><dd className="mt-1 text-[16px] font-semibold text-ink">{formatExpiry(coupon.expires_on, coupon.has_no_expiry)}</dd></div>
-            <div><dt className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink-muted">Shared by</dt><dd className="mt-1 text-[16px] font-semibold text-ink">{coupon.sharer_name || 'Anonymous'}</dd></div>
             <div><dt className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink-muted">Source</dt><dd className="mt-1 text-[16px] font-semibold text-ink">{coupon.source || 'Not provided'}</dd></div>
             <div><dt className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink-muted">Where to use</dt><dd className="mt-1 text-[16px] font-semibold text-ink">{coupon.where_to_use || 'Not provided'}</dd></div>
             <div><dt className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink-muted">Offer type</dt><dd className="mt-1 text-[16px] font-semibold text-ink">{coupon.offer_type || 'Not provided'}</dd></div>
@@ -219,7 +223,7 @@ export function CouponDetailsPage() {
               {!isPremium ? (
                 <div className="mt-4 flex flex-wrap gap-3">
                   <Button onClick={() => void completeUnlock('coins')} disabled={(profile?.coin_balance ?? 0) < COINS.NORMAL_UNLOCK_COST}>Pay {COINS.NORMAL_UNLOCK_COST} coins</Button>
-                  <Button variant="secondary" onClick={() => setAdOpen(true)}>Watch test ad</Button>
+                  <Button variant="secondary" onClick={startTestAd}>Watch test ad</Button>
                 </div>
               ) : (
                 <div className="mt-4"><Button onClick={() => void completeUnlock('coins')} disabled={(profile?.coin_balance ?? 0) < COINS.PREMIUM_UNLOCK_COST}>Pay {COINS.PREMIUM_UNLOCK_COST} coins</Button></div>
@@ -229,7 +233,7 @@ export function CouponDetailsPage() {
           ) : (
             <div className="flex flex-col gap-3 border-t border-dashed border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-[14px] text-ink-muted">{isPremium ? <span className="inline-flex items-center gap-2">Unlock cost: <CoinBadge amount={COINS.PREMIUM_UNLOCK_COST} size="sm" /></span> : <span>Unlock: watch an ad or pay <CoinBadge amount={COINS.NORMAL_UNLOCK_COST} size="sm" /></span>}</div>
-              <Button size="lg" onClick={() => setConfirmOpen(true)} disabled={!user}>Unlock this coupon</Button>
+              <Button size="lg" onClick={() => user ? setConfirmOpen(true) : setError('Sign in with Google to unlock this coupon.')} disabled={!user}>Unlock this coupon</Button>
             </div>
           )}
         </div>
@@ -239,11 +243,11 @@ export function CouponDetailsPage() {
         <p>This reserves the coupon for you only. Cancelling or timing out releases it without taking coins.</p>
       </Modal>
 
-      <Modal open={adOpen} onClose={() => void cancelUnlock()} title="Test ad" actions={<><Button variant="secondary" onClick={() => void cancelUnlock()}>Close ad</Button><Button disabled={adSeconds > 0}> {adSeconds > 0 ? `Reward in ${adSeconds}s` : 'Reward complete'} </Button></>}>
+      <Modal open={adOpen} onClose={() => void cancelUnlock()} title="Test ad" actions={<Button variant="secondary" onClick={() => void cancelUnlock()}>Close ad</Button>}>
         <div className="rounded-[6px] border border-marigold/50 bg-marigold-soft p-5 text-center">
           <p className="font-heading text-[22px] font-bold text-ink">Test advertisement</p>
-          <p className="mt-2 text-[14px] text-ink-muted">Clearly labelled fake ad. Closing or an ad error releases the reservation; it never unlocks the coupon.</p>
-          <p className="mt-4 text-[34px] font-bold text-tomato" aria-live="polite">{adSeconds > 0 ? adSeconds : 'Reward complete'}</p>
+          <p className="mt-2 text-[14px] text-ink-muted">Clearly labelled fake ad. Closing or an ad error releases the reservation; only a reward-completed event unlocks.</p>
+          <p className="mt-4 text-[34px] font-bold text-tomato" aria-live="polite">{adSeconds > 0 ? `${adSeconds}s` : 'Reward complete'}</p>
         </div>
       </Modal>
       {adError ? <div className="rounded-[6px] border border-danger/30 bg-danger-soft px-4 py-3 text-[14px] text-danger" role="alert">{adError}</div> : null}

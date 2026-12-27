@@ -6,6 +6,7 @@ import { MyCouponsPage } from './pages/MyCouponsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { SharePage } from './pages/SharePage';
 import { ContactPage, NotFoundPage, PrivacyPage, TermsPage } from './pages/StaticPages';
+import { FaqPage, HowItWorksPage } from './pages/PublicInfoPages';
 import { AdminPage } from './pages/AdminPage';
 import { WalletPage } from './pages/WalletPage';
 
@@ -23,6 +24,8 @@ function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/contact" element={<ContactPage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
+          <Route path="/faq" element={<FaqPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

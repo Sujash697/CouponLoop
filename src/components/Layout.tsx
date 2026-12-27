@@ -263,6 +263,8 @@ export function Layout() {
             Coupons are shared by people and are not guaranteed.
           </p>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1">
+            <NavLink to="/how-it-works" className="text-ink-muted hover:text-ink">How it works</NavLink>
+            <NavLink to="/faq" className="text-ink-muted hover:text-ink">FAQ</NavLink>
             <NavLink to="/privacy" className="text-ink-muted hover:text-ink">Privacy</NavLink>
             <NavLink to="/terms" className="text-ink-muted hover:text-ink">Terms</NavLink>
             <NavLink to="/contact" className="text-ink-muted hover:text-ink">Contact</NavLink>

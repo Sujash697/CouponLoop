@@ -48,6 +48,7 @@ Never put the Supabase service-role key in a `VITE_*` variable or in browser cod
 1. Create the project and run migrations in numeric order:
    - `supabase/migrations/0001_phase2_schema.sql`
    - `0002` through `0010`
+   - `0012_public_previews.sql` (allows anonymous, safe preview browsing)
 2. Create/confirm the private bucket `coupon-screenshots`.
 3. Enable Google provider in Supabase Authentication.
 4. Set local URL configuration:

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CouponTicket } from '../components/CouponTicket';
 import { CATEGORIES, SITE } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
@@ -124,8 +125,7 @@ export function HomePage() {
           <span className="text-tomato">Pass it on.</span>
         </h1>
         <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-ink-muted">
-          {SITE.description} Share a real, unused coupon and earn coins when someone uses it.
-          Grab one you need — pay with coins or watch a quick ad.
+          {SITE.description} Browse public coupon previews without an account. Sign in only when you want to share or unlock.
         </p>
         <div className="mt-5 flex flex-wrap gap-3 text-[13px] font-semibold text-ink-muted">
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-3 py-1.5">
@@ -136,6 +136,10 @@ export function HomePage() {
             <span className="h-2 w-2 rounded-full bg-marigold" aria-hidden="true" />
             No money needed
           </span>
+        </div>
+        <div className="mt-5 flex flex-wrap gap-4 text-[14px] font-bold">
+          <Link to="/how-it-works" className="text-tomato">How it works →</Link>
+          <Link to="/faq" className="text-tomato">Frequently asked questions →</Link>
         </div>
       </section>
 
