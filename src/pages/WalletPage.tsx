@@ -62,7 +62,7 @@ export function WalletPage() {
       <div>
         <p className="font-heading text-[13px] font-bold uppercase tracking-[0.16em] text-tomato">Wallet</p>
         <h1 className="mt-2 font-heading text-[34px] font-extrabold text-ink">Your coins</h1>
-        <p className="mt-2 text-[15px] text-ink-muted">Earn coins when your shared coupons are used and approved. Spend them to unlock coupons.</p>
+        <p className="mt-2 text-[15px] text-ink-muted">Earn coins when your shared Protected coupons are used and approved. No coins will be awarded for sharing Common coupons. Spend coins to unlock coupons.</p>
       </div>
 
       {error ? <div className="rounded-[6px] border border-danger/30 bg-danger-soft px-4 py-3 text-[14px] text-danger" role="alert">{error}</div> : null}

@@ -134,7 +134,7 @@ export function SharePage() {
         <p className="font-heading text-[13px] font-bold uppercase tracking-[0.16em] text-tomato">Share a coupon</p>
         <h1 className="mt-2 font-heading text-[34px] font-extrabold text-ink">Pass on a coupon you won’t use</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">
-          Fill in the details. An admin will review it before it goes live.
+          Fill in the details. An admin will review it before it goes live and decide whether to list it as Protected (personal one-time coupon) or Common (public or widely shareable code). No coins will be awarded for sharing Common coupons.
         </p>
       </div>
 
@@ -260,8 +260,8 @@ export function SharePage() {
         <label className="flex items-start gap-3 rounded-[6px] border border-line bg-cream px-4 py-3 text-[14px] leading-relaxed text-ink">
           <input type="checkbox" required className="mt-1 h-4 w-4 accent-[#c93a2b]" />
           <span>
-            <span className="font-semibold">I confirm this coupon is unused and its terms allow me to pass it on.</span>
-            <span className="block text-ink-muted">No public codes, gift cards, account-linked offers, or anything needing an OTP/login.</span>
+            <span className="font-semibold">I confirm this coupon is valid and its terms allow me to share it.</span>
+            <span className="block text-ink-muted">Public codes are allowed and may be listed as Common coupons; personal one-time coupons may be listed as Protected. No gift cards, cashback, account-linked offers, or anything needing an OTP/login.</span>
           </span>
         </label>
 

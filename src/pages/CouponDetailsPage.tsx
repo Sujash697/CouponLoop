@@ -19,6 +19,7 @@ interface LiveCouponDetail {
   expires_on: string | null;
   has_no_expiry: boolean;
   tier: 'normal' | 'premium';
+  coupon_kind: 'protected' | 'common';
   status: string;
   source: string | null;
   where_to_use: string | null;
@@ -33,7 +34,7 @@ function formatExpiry(isoDate: string | null, hasNoExpiry: boolean): string {
 
 export function CouponDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const { configured, user, profile } = useAuth();
+  const { configured, user, profile, refreshProfile } = useAuth();
   const [coupon, setCoupon] = useState<LiveCouponDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
@@ -43,6 +44,8 @@ export function CouponDetailsPage() {
   const [adSeconds, setAdSeconds] = useState(5);
   const [adError, setAdError] = useState<string | null>(null);
   const [reservedUntil, setReservedUntil] = useState<string | null>(null);
+  const [commonUnlockReady, setCommonUnlockReady] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
   const [secret, setSecret] = useState<{ code: string; pin: string | null; redeem_link: string | null } | null>(null);
   const adTickHandler = useRef<((event: Event) => void) | null>(null);
 
@@ -70,6 +73,7 @@ export function CouponDetailsPage() {
   }, [configured, id]);
 
   const startUnlock = async () => {
+    if (unlocking) return;
     setError(null);
     setMessage(null);
     if (!supabase || !id) return;
@@ -77,13 +81,25 @@ export function CouponDetailsPage() {
       setError('Sign in before unlocking this coupon.');
       return;
     }
-    const { data, error: rpcError } = await supabase.rpc('start_unlock', { p_coupon_id: id });
-    if (rpcError) {
-      setError(rpcError.message);
-      return;
+    setUnlocking(true);
+    try {
+      const { data, error: rpcError } = await supabase.rpc('start_unlock', { p_coupon_id: id });
+      if (rpcError) {
+        setError(rpcError.message);
+        return;
+      }
+      setConfirmOpen(false);
+      const unlockState = data as { coupon_kind?: 'protected' | 'common'; reserved_until?: string | null } | null;
+      if (unlockState?.coupon_kind === 'common') {
+        setCommonUnlockReady(true);
+        setReservedUntil(null);
+      } else {
+        setCommonUnlockReady(false);
+        setReservedUntil(unlockState?.reserved_until ?? null);
+      }
+    } finally {
+      setUnlocking(false);
     }
-    setConfirmOpen(false);
-    setReservedUntil((data as { reserved_until?: string } | null)?.reserved_until ?? null);
   };
 
   const cancelUnlock = async () => {
@@ -93,39 +109,62 @@ export function CouponDetailsPage() {
       adTickHandler.current = null;
     }
     if (!supabase || !id) return;
+    // Also clears any unused server-side ad start for Common coupons.
     await supabase.rpc('cancel_unlock', { p_coupon_id: id });
+    setCommonUnlockReady(false);
     setReservedUntil(null);
     setAdOpen(false);
   };
 
   const completeUnlock = async (method: 'coins' | 'ad') => {
-    if (!supabase || !id) return;
+    if (unlocking || !supabase || !id) return;
     setError(null);
-    const { error: rpcError } = await supabase.rpc('complete_unlock', {
-      p_coupon_id: id,
-      p_method: method,
-      p_ad_completed: method === 'ad',
-      p_ad_wait_seconds: method === 'ad' ? 5 : 0,
-    });
-    if (rpcError) {
-      setError(rpcError.message);
-      return;
-    }
-    setAdOpen(false);
-    setReservedUntil(null);
+    setUnlocking(true);
+    try {
+      const { error: rpcError } = await supabase.rpc('complete_unlock', {
+        p_coupon_id: id,
+        p_method: method,
+        p_ad_completed: method === 'ad',
+      });
+      if (rpcError) {
+        setError(rpcError.message);
+        return;
+      }
+      setAdOpen(false);
+      setReservedUntil(null);
+      setCommonUnlockReady(false);
+      await refreshProfile();
 
-    const secretResult = await supabase.rpc('get_my_coupon_secret', { p_coupon_id: id });
-    if (secretResult.error) {
-      setError(secretResult.error.message);
-      return;
+      const secretResult = await supabase.rpc('get_my_coupon_secret', { p_coupon_id: id });
+      if (secretResult.error) {
+        setError(secretResult.error.message);
+        return;
+      }
+      const rows = (secretResult.data ?? []) as Array<{ code: string; pin: string | null; redeem_link: string | null }>;
+      setSecret(rows[0] ?? null);
+      setMessage('Coupon unlocked. Use it soon and report the result later.');
+    } finally {
+      setUnlocking(false);
     }
-    const rows = (secretResult.data ?? []) as Array<{ code: string; pin: string | null; redeem_link: string | null }>;
-    setSecret(rows[0] ?? null);
-    setMessage('Coupon unlocked. Use it soon and report the result later.');
   };
 
-  const startTestAd = () => {
+  const startTestAd = async () => {
+    if (unlocking || adOpen || !supabase || !id) return;
     setAdError(null);
+    setUnlocking(true);
+    let rpcError: { message: string } | null = null;
+    try {
+      const result = await supabase.rpc('start_ad_unlock', { p_coupon_id: id });
+      rpcError = result.error;
+    } finally {
+      setUnlocking(false);
+    }
+    if (rpcError) {
+      setError(rpcError.message);
+      setAdOpen(false);
+      return;
+    }
+    setError(null);
     setAdSeconds(5);
     setAdOpen(true);
 
@@ -154,7 +193,7 @@ export function CouponDetailsPage() {
         }
         setAdError(unavailableMessage);
         setAdOpen(false);
-        void cancelUnlock();
+        if (!commonUnlockReady) void cancelUnlock();
       },
     );
   };
@@ -172,6 +211,7 @@ export function CouponDetailsPage() {
   }
 
   const isPremium = coupon.tier === 'premium';
+  const isCommon = coupon.coupon_kind === 'common';
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
@@ -216,37 +256,54 @@ export function CouponDetailsPage() {
 
           <div><h2 className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink-muted">Terms</h2><p className="mt-1.5 text-[15px] leading-relaxed text-ink">{coupon.terms}</p></div>
 
-          {reservedUntil ? (
+          {reservedUntil || commonUnlockReady ? (
             <section className="rounded-[8px] border-2 border-marigold bg-marigold-soft p-4">
-              <p className="font-heading text-[20px] font-bold text-ink">Reserved for you</p>
-              <p className="mt-1 text-[14px] text-ink-muted">Complete the unlock within 2 minutes. Until then, this coupon is held for you.</p>
-              {!isPremium ? (
+              <p className="font-heading text-[20px] font-bold text-ink">{isCommon ? 'Unlock this Common coupon' : 'Reserved for you'}</p>
+              <p className="mt-1 text-[14px] text-ink-muted">
+                {isCommon
+                  ? 'Common coupons are not reserved. Watch a 5-second test ad or pay 5 coins each time; report each unlock before starting another. No coins will be awarded to the sharer.'
+                  : 'Complete the unlock within 2 minutes. Until then, this coupon is held for you.'}
+              </p>
+              {isCommon ? (
                 <div className="mt-4 flex flex-wrap gap-3">
-                  <Button onClick={() => void completeUnlock('coins')} disabled={(profile?.coin_balance ?? 0) < COINS.NORMAL_UNLOCK_COST}>Pay {COINS.NORMAL_UNLOCK_COST} coins</Button>
-                  <Button variant="secondary" onClick={startTestAd}>Watch test ad</Button>
+                  <Button onClick={() => void completeUnlock('coins')} disabled={unlocking || adOpen || (profile?.coin_balance ?? 0) < COINS.NORMAL_UNLOCK_COST}>Pay {COINS.NORMAL_UNLOCK_COST} coins</Button>
+                  <Button variant="secondary" onClick={() => void startTestAd()} disabled={unlocking || adOpen}>Watch test ad</Button>
+                </div>
+              ) : !isPremium ? (
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <Button onClick={() => void completeUnlock('coins')} disabled={unlocking || adOpen || (profile?.coin_balance ?? 0) < COINS.NORMAL_UNLOCK_COST}>Pay {COINS.NORMAL_UNLOCK_COST} coins</Button>
+                  <Button variant="secondary" onClick={() => void startTestAd()} disabled={unlocking || adOpen}>Watch test ad</Button>
                 </div>
               ) : (
-                <div className="mt-4"><Button onClick={() => void completeUnlock('coins')} disabled={(profile?.coin_balance ?? 0) < COINS.PREMIUM_UNLOCK_COST}>Pay {COINS.PREMIUM_UNLOCK_COST} coins</Button></div>
+                <div className="mt-4"><Button onClick={() => void completeUnlock('coins')} disabled={unlocking || (profile?.coin_balance ?? 0) < COINS.PREMIUM_UNLOCK_COST}>Pay {COINS.PREMIUM_UNLOCK_COST} coins</Button></div>
               )}
-              <button type="button" onClick={() => void cancelUnlock()} className="mt-3 text-[14px] font-semibold text-tomato underline">Cancel reservation</button>
+              <button type="button" onClick={() => void cancelUnlock()} className="mt-3 text-[14px] font-semibold text-tomato underline">{isCommon ? 'Cancel' : 'Cancel reservation'}</button>
             </section>
           ) : (
             <div className="flex flex-col gap-3 border-t border-dashed border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-[14px] text-ink-muted">{isPremium ? <span className="inline-flex items-center gap-2">Unlock cost: <CoinBadge amount={COINS.PREMIUM_UNLOCK_COST} size="sm" /></span> : <span>Unlock: watch an ad or pay <CoinBadge amount={COINS.NORMAL_UNLOCK_COST} size="sm" /></span>}</div>
-              <Button size="lg" onClick={() => user ? setConfirmOpen(true) : setError('Sign in with Google to unlock this coupon.')} disabled={!user}>Unlock this coupon</Button>
+              <div className="text-[14px] text-ink-muted">
+                {isCommon ? <span>Common unlock: watch a test ad or pay <CoinBadge amount={COINS.NORMAL_UNLOCK_COST} size="sm" /></span>
+                  : isPremium ? <span className="inline-flex items-center gap-2">Unlock cost: <CoinBadge amount={COINS.PREMIUM_UNLOCK_COST} size="sm" /></span>
+                    : <span>Unlock: watch a test ad or pay <CoinBadge amount={COINS.NORMAL_UNLOCK_COST} size="sm" /></span>}
+              </div>
+              <Button size="lg" onClick={() => {
+                if (!user) setError('Sign in with Google to unlock this coupon.');
+                else if (isCommon) void startUnlock();
+                else setConfirmOpen(true);
+              }} disabled={!user || unlocking}>{isCommon ? 'Continue to unlock' : 'Unlock this coupon'}</Button>
             </div>
           )}
         </div>
       </div>
 
-      <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Reserve this coupon?" actions={<><Button variant="secondary" onClick={() => setConfirmOpen(false)}>Not now</Button><Button onClick={() => void startUnlock()}>Reserve for 2 minutes</Button></>}>
-        <p>This reserves the coupon for you only. Cancelling or timing out releases it without taking coins.</p>
+      <Modal open={confirmOpen && !isCommon} onClose={() => setConfirmOpen(false)} title="Reserve this coupon?" actions={<><Button variant="secondary" onClick={() => setConfirmOpen(false)}>Not now</Button><Button onClick={() => void startUnlock()}>Reserve for 2 minutes</Button></>}>
+        <p>This Protected coupon is reserved for you for two minutes. Cancelling or timing out releases it without taking coins.</p>
       </Modal>
 
       <Modal open={adOpen} onClose={() => void cancelUnlock()} title="Test ad" actions={<Button variant="secondary" onClick={() => void cancelUnlock()}>Close ad</Button>}>
         <div className="rounded-[6px] border border-marigold/50 bg-marigold-soft p-5 text-center">
           <p className="font-heading text-[22px] font-bold text-ink">Test advertisement</p>
-          <p className="mt-2 text-[14px] text-ink-muted">Clearly labelled fake ad. Closing or an ad error releases the reservation; only a reward-completed event unlocks.</p>
+          <p className="mt-2 text-[14px] text-ink-muted">Clearly labelled fake ad (5 seconds). Closing or an ad error releases the reservation; only a reward-completed event unlocks.</p>
           <p className="mt-4 text-[34px] font-bold text-tomato" aria-live="polite">{adSeconds > 0 ? `${adSeconds}s` : 'Reward complete'}</p>
         </div>
       </Modal>

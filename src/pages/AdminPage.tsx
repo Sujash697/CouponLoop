@@ -18,12 +18,24 @@ interface AdminReport {
   receiver_name: string | null;
   sharer_name: string | null;
   report_status: 'worked' | 'failed';
+  coupon_kind: 'protected' | 'common';
   reason: string | null;
   note: string | null;
   screenshot_path: string | null;
   file_hash: string | null;
   coins_paid: number;
   created_at: string;
+}
+
+interface CommonAdminCoupon {
+  id: string;
+  brand: string;
+  discount_text: string;
+  terms: string;
+  expires_on: string | null;
+  has_no_expiry: boolean;
+  where_to_use: string | null;
+  failure_count: number;
 }
 
 interface PendingCoupon {
@@ -36,6 +48,7 @@ interface PendingCoupon {
   expires_on: string | null;
   has_no_expiry: boolean;
   status: string;
+  coupon_kind: 'protected' | 'common';
   sharer_name: string | null;
   screenshot_path: string;
   code: string;
@@ -53,6 +66,10 @@ export function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tier, setTier] = useState<Record<string, 'normal' | 'premium'>>({});
+  const [couponKind, setCouponKind] = useState<Record<string, 'protected' | 'common'>>({});
+  const [commonCoupons, setCommonCoupons] = useState<CommonAdminCoupon[]>([]);
+  const [commonLoading, setCommonLoading] = useState(true);
+  const [removeReason, setRemoveReason] = useState<Record<string, string>>({});
   const [reason, setReason] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [reports, setReports] = useState<AdminReport[]>([]);
@@ -136,6 +153,36 @@ export function AdminPage() {
     setBusy(null);
   };
 
+  const loadCommonCoupons = async () => {
+    if (!supabase) return;
+    setCommonLoading(true);
+    const { data, error: rpcError } = await supabase.rpc('admin_list_common_coupons');
+    if (rpcError) setError(rpcError.message);
+    else setCommonCoupons((data ?? []) as CommonAdminCoupon[]);
+    setCommonLoading(false);
+  };
+
+  const removeCommonCoupon = async (coupon: CommonAdminCoupon) => {
+    if (!supabase) return;
+    const reason = (removeReason[coupon.id] ?? '').trim();
+    if (!reason) {
+      setError('Enter a reason to remove this Common coupon.');
+      return;
+    }
+    setBusy(coupon.id);
+    setError(null);
+    const { error: rpcError } = await supabase.rpc('admin_remove_common_coupon', {
+      p_coupon_id: coupon.id,
+      p_reason: reason,
+    });
+    if (rpcError) setError(rpcError.message);
+    else {
+      setCommonCoupons((current) => current.filter((item) => item.id !== coupon.id));
+      setRemoveReason((current) => ({ ...current, [coupon.id]: '' }));
+    }
+    setBusy(null);
+  };
+
   const loadReports = async () => {
     if (!supabase) return;
     setReportsLoading(true);
@@ -146,6 +193,7 @@ export function AdminPage() {
   };
 
   useEffect(() => { if (configured && user && isAdmin) void loadReports(); }, [configured, user, isAdmin]);
+  useEffect(() => { if (configured && user && isAdmin) void loadCommonCoupons(); }, [configured, user, isAdmin]);
   useEffect(() => { if (configured && user && isAdmin) void loadUsers(); }, [configured, user, isAdmin]);
 
   useEffect(() => { if (configured && user && isAdmin) void load(); }, [configured, user, isAdmin]);
@@ -164,6 +212,7 @@ export function AdminPage() {
       p_decision: decision,
       p_tier: tier[coupon.id] ?? 'normal',
       p_rejection_reason: decision === 'rejected' ? reason[coupon.id] : null,
+      p_coupon_kind: couponKind[coupon.id] ?? 'protected',
     });
     if (rpcError) setError(rpcError.message);
     else {
@@ -261,6 +310,46 @@ export function AdminPage() {
 
       <section className="rounded-[8px] border-2 border-line-dark bg-paper p-5">
         <div className="flex items-center justify-between gap-3">
+          <h2 className="font-heading text-[20px] font-bold text-ink">Active Common coupons</h2>
+          <button type="button" className="admin-refresh-button" onClick={() => void loadCommonCoupons()} disabled={commonLoading}>Refresh Common</button>
+        </div>
+        <p className="mt-2 text-[13px] text-ink-muted">Common codes can be unlocked by multiple different receivers. No coins will be awarded for sharing Common coupons.</p>
+        {commonLoading ? (
+          <p className="mt-4 text-[14px] text-ink-muted">Loading Common coupons…</p>
+        ) : commonCoupons.length === 0 ? (
+          <p className="mt-4 text-[14px] text-ink-muted">No active Common coupons.</p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {commonCoupons.map((coupon) => (
+              <article key={coupon.id} className="rounded-[6px] border border-line bg-cream p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-heading text-[18px] font-bold text-ink">{coupon.brand} · {coupon.discount_text}</p>
+                    <p className="mt-1 text-[13px] text-ink-muted">Conditions: {coupon.terms}</p>
+                    <p className="mt-1 text-[13px] text-ink-muted">Where to use: {coupon.where_to_use || 'Not specified'} · Expires: {formatDate(coupon.expires_on, coupon.has_no_expiry)}</p>
+                  </div>
+                  <span className="rounded-full border border-danger/40 bg-danger-soft px-3 py-1 text-[13px] font-bold text-danger">
+                    {coupon.failure_count} failed report{coupon.failure_count === 1 ? '' : 's'}
+                  </span>
+                </div>
+                <div className="mt-3 flex flex-wrap justify-end gap-2">
+                  <input
+                    value={removeReason[coupon.id] ?? ''}
+                    onChange={(event) => setRemoveReason((current) => ({ ...current, [coupon.id]: event.target.value }))}
+                    placeholder="Reason for removal"
+                    aria-label={`Reason for removing ${coupon.brand} Common coupon`}
+                    className="min-w-[220px] flex-1 rounded-[6px] border-2 border-line bg-paper px-3 py-2 text-[14px]"
+                  />
+                  <button type="button" className="admin-reject-button" disabled={busy === coupon.id} onClick={() => void removeCommonCoupon(coupon)}>Remove Common coupon</button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-[8px] border-2 border-line-dark bg-paper p-5">
+        <div className="flex items-center justify-between gap-3">
           <h2 className="font-heading text-[20px] font-bold text-ink">Proof reports</h2>
           <button type="button" className="admin-refresh-button" onClick={() => void loadReports()} disabled={reportsLoading}>Refresh reports</button>
         </div>
@@ -274,13 +363,15 @@ export function AdminPage() {
               <article key={report.unlock_id} className="rounded-[6px] border border-line bg-cream p-4">
                 <p className="font-heading text-[18px] font-bold text-ink">{report.brand}</p>
                 <p className="mt-1 text-[13px] text-ink-muted">
-                  Receiver: {report.receiver_name ?? 'Unknown'} · Sharer: {report.sharer_name ?? 'Unknown'} · {report.report_status === 'worked' ? 'Worked' : 'Did not work'}
+                  {report.coupon_kind === 'common' ? 'Common coupon' : 'Protected coupon'} · Receiver: {report.receiver_name ?? 'Unknown'} · {report.report_status === 'worked' ? 'Worked' : 'Did not work'}
                 </p>
                 {report.reason ? <p className="mt-2 text-[14px] text-ink">Reason: {report.reason.replaceAll('_', ' ')}</p> : null}
                 {report.note ? <p className="mt-1 text-[14px] text-ink-muted">Note: {report.note}</p> : null}
                 {report.screenshot_path ? <ProofScreenshot path={report.screenshot_path} /> : null}
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
-                  <button type="button" className="admin-approve-button" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'proof_approved')}>Proof approved (+10)</button>
+                  <button type="button" className="admin-approve-button" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'proof_approved')}>
+                    {report.coupon_kind === 'common' ? 'Approve proof (no sharer coins)' : 'Proof approved (+10)'}
+                  </button>
                   <button type="button" className="admin-reject-button" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'fake_used_invalid')}>Fake/used/invalid</button>
                   <button type="button" className="app-button app-button-secondary" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'receiver_mistake')}>Receiver mistake</button>
                   <button type="button" className="app-button app-button-secondary" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'cannot_tell')}>Cannot tell</button>
@@ -356,12 +447,29 @@ export function AdminPage() {
                     <SectionHeading>Decision</SectionHeading>
                     <div className="mt-3 grid gap-4 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor={`tier-${coupon.id}`}>Coupon type for approval</label>
+                        <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor={`kind-${coupon.id}`}>Listing kind</label>
+                        <select
+                          id={`kind-${coupon.id}`}
+                          value={couponKind[coupon.id] ?? 'protected'}
+                          onChange={(e) => {
+                            const nextKind = e.target.value as 'protected' | 'common';
+                            setCouponKind((current) => ({ ...current, [coupon.id]: nextKind }));
+                            if (nextKind === 'common') setTier((current) => ({ ...current, [coupon.id]: 'normal' }));
+                          }}
+                          className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2.5 text-[14px]"
+                        >
+                          <option value="protected">Protected (one receiver; 2-minute reservation)</option>
+                          <option value="common">Common (public/multi-use codes; many receivers; no coins awarded to sharer)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor={`tier-${coupon.id}`}>Protected tier</label>
                         <select
                           id={`tier-${coupon.id}`}
-                          value={tier[coupon.id] ?? 'normal'}
+                          value={couponKind[coupon.id] === 'common' ? 'normal' : tier[coupon.id] ?? 'normal'}
                           onChange={(e) => setTier((current) => ({ ...current, [coupon.id]: e.target.value as 'normal' | 'premium' }))}
-                          className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2.5 text-[14px]"
+                          disabled={couponKind[coupon.id] === 'common'}
+                          className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2.5 text-[14px] disabled:opacity-60"
                         >
                           <option value="normal">Normal (5 coins or ad)</option>
                           <option value="premium">Premium (50 coins, no ad)</option>

@@ -40,10 +40,15 @@ export function TermsPage() {
         <p>Coupons are shared by other users. Admin review checks that details look complete — it does <strong>not</strong> guarantee a code will work. A coupon may be invalid, expired, already used, or subject to conditions.</p>
       </Section>
       <Section title="Only allowed coupons">
-        <p>Only share personal, one-time, transferable coupons. Do not share public codes, gift cards, account-linked offers, cashback, or anything needing an OTP or login. You must have the right to pass the coupon on.</p>
+        <p>Share only coupons you have the right to pass on. Personal, unused, one-time transferable coupons may be listed as Protected. Public or widely shareable codes are allowed and may be listed as Common coupons by the admin. Do not share gift cards, cashback, account-linked offers, or anything needing an OTP or login.</p>
       </Section>
       <Section title="Coins">
-        <p>Coins have no money value. They cannot be bought, transferred, or withdrawn. Sharers earn coins only when use of their coupon is proven and approved by the admin.</p>
+        <p>Coins have no money value. They cannot be bought, transferred, or withdrawn. For Protected coupons, sharers earn coins only when use of their coupon is proven and approved by the admin.</p>
+        <p className="mt-3"><strong>No coins will be awarded for sharing Common coupons.</strong> This applies even if a receiver reports that a Common coupon worked and an admin approves the proof. Common coupon approval and proof decisions never award coins to the sharer.</p>
+      </Section>
+      <Section title="Common coupons">
+        <p>An admin may approve a coupon as Common instead of Protected. Common coupons can be unlocked by many people, with no 2-minute reservation. Every unlock costs a completed 5-second test ad or 5 coins, and each unlock must be reported before starting another.</p>
+        <p className="mt-3">Sharing a Common coupon never earns coins. A receiver unlocking a Common coupon still follows the usual reporting rules and may be refunded coins for a failed or invalid coupon after admin review.</p>
       </Section>
       <Section title="Advertising and rewarded unlocks">
         <p>Normal coupons may offer a test ad or coin option. A coupon unlock happens only after the ad provider reports that the rewarded action completed. Closing or an ad error does not grant or unlock anything. Ad availability is not guaranteed. Real rewarded-ad providers require separate policy review and approval before use.</p>

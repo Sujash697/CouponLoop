@@ -33,6 +33,7 @@ export function CouponTicket({ coupon, showStamp = true, to }: CouponTicketProps
   const href = to ?? `/coupon/${coupon.id}`;
   const remaining = daysLeft(coupon.expiresOn);
   const isPremium = coupon.tier === 'premium';
+  const isCommon = coupon.couponKind === 'common';
   const expiringSoon = remaining >= 0 && remaining <= 3;
 
   return (
@@ -56,12 +57,12 @@ export function CouponTicket({ coupon, showStamp = true, to }: CouponTicketProps
             <span
               className={[
                 'mt-2 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]',
-                isPremium
+                isCommon || isPremium
                   ? 'bg-marigold text-[#5a3e00]'
                   : 'border border-line-dark bg-paper text-ink-muted',
               ].join(' ')}
             >
-              {isPremium ? 'Premium' : 'Normal'}
+              {isCommon ? 'Common' : isPremium ? 'Premium' : 'Protected'}
             </span>
           </div>
 
@@ -120,14 +121,17 @@ export function CouponTicket({ coupon, showStamp = true, to }: CouponTicketProps
 
               <div className="flex items-center gap-2">
                 <span className="text-[13px] text-ink-muted">Unlock:</span>
-                {isPremium ? (
+                {isCommon ? (
+                  <span className="text-[13px] font-semibold text-ink">
+                    Watch test ad <span className="font-normal text-ink-muted">or</span>{' '}
+                    <CoinBadge amount={COINS.NORMAL_UNLOCK_COST} size="sm" />
+                  </span>
+                ) : isPremium ? (
                   <CoinBadge amount={COINS.PREMIUM_UNLOCK_COST} size="sm" />
                 ) : (
                   <span className="text-[13px] font-semibold text-ink">
-                    Watch an ad <span className="font-normal text-ink-muted">or</span>{' '}
-                    <span className="inline-flex items-center gap-1">
-                      <CoinBadge amount={COINS.NORMAL_UNLOCK_COST} size="sm" />
-                    </span>
+                    Watch test ad <span className="font-normal text-ink-muted">or</span>{' '}
+                    <CoinBadge amount={COINS.NORMAL_UNLOCK_COST} size="sm" />
                   </span>
                 )}
               </div>

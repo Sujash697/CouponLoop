@@ -15,13 +15,16 @@ export function HowItWorksPage() {
           See the brand, offer, terms, expiry and where the coupon can be used. Codes, PINs, redemption links and screenshots stay private.
         </InfoCard>
         <InfoCard number="2" title="Share an eligible coupon">
-          Signed-in users can submit a personal, unused, one-time coupon they are allowed to transfer. An admin reviews its details before listing.
+          Signed-in users can submit a personal unused one-time coupon or a public, widely shareable code. An admin reviews the details and lists it as Protected or Common. Gift cards, cashback, OTP/login and account-linked offers are not allowed.
         </InfoCard>
         <InfoCard number="3" title="Unlock when you need one">
           A normal coupon can be unlocked with 5 coins or the test rewarded-ad flow. A premium coupon costs 50 coins. A reservation lasts two minutes.
         </InfoCard>
         <InfoCard number="4" title="Report honestly">
-          After unlocking, report whether it worked, failed, or is not used yet. Proof is reviewed by the admin before the sharer can earn coins.
+          After unlocking, report whether it worked, failed, or is not used yet. For Protected coupons, proof is reviewed by the admin before the sharer can earn coins.
+        </InfoCard>
+        <InfoCard number="5" title="Common coupons">
+          An admin can list a coupon as Common so many people can unlock it. Each unlock costs 5 coins or a completed 5-second test ad, and each unlock must be reported before starting another. No coins will be awarded for sharing Common coupons.
         </InfoCard>
       </section>
 
@@ -42,10 +45,15 @@ export function FaqPage() {
     ['Can I browse without an account?', 'Yes. Public pages and coupon previews are viewable without signing in. You need to sign in to share or unlock.'],
     ['Can I see a coupon code in a preview?', 'No. The preview intentionally hides the code, PIN, redemption link and screenshot. A secret is returned only to the account that completes an unlock.'],
     ['Does “Checked” mean the coupon is guaranteed?', 'No. It means an admin reviewed the listing details. The code may still be invalid, expired, used or subject to conditions.'],
-    ['Which coupons may I share?', 'Only personal, unused, one-time transferable coupons. Do not share public codes, gift cards, account-linked offers, cashback, or offers requiring an OTP or login.'],
+    ['Which coupons may I share?', 'Personal unused one-time transferable coupons (listed as Protected) and public or widely shareable codes (listed as Common). Do not share gift cards, account-linked offers, cashback, or offers requiring an OTP or login. An admin decides whether a submission is Protected or Common.'],
+    ['Can I share a public code?', 'Yes. Public codes are allowed and may be approved as Common coupons, which many people can unlock. No coins will be awarded for sharing Common coupons.'],
     ['How do I unlock a normal coupon?', 'Use 5 coins or the clearly labelled test ad. The coupon is reserved for two minutes. It unlocks only after the coin transaction or rewarded-completed event succeeds.'],
     ['How do premium coupons work?', 'Premium coupons cost 50 coins and have no ad option.'],
-    ['When do sharers earn coins?', 'Only after the receiver submits proof of use and an admin approves it. Coupon listing approval alone does not award coins.'],
+    ['When do sharers earn coins?', 'For Protected coupons, only after the receiver submits proof of use and an admin approves it. Coupon listing approval alone does not award coins. No coins will be awarded for sharing Common coupons.'],
+    ['Do I earn coins for sharing a Common coupon?', 'No. No coins will be awarded for sharing Common coupons, even if a receiver reports that one worked and an admin approves the proof. Common coupons can be unlocked by many people, and each unlock costs 5 coins or a completed 5-second test ad.'],
+    ['How are Common coupons different from Protected coupons?', 'Common coupons have no 2-minute reservation and can be unlocked repeatedly by different people, or by the same person again after reporting their previous unlock. Every unlock costs 5 coins or a 5-second test ad. Protected coupons are reserved for two minutes for one unlock.'],
+    ['What are the reporting rules for Common coupons?', 'Report each Common unlock as Worked (with proof), Didn’t work (with a reason and proof), or Not used yet. Unreported and “Not used yet” coupons count toward your limit of 2 unused coupons; unused no-expiry coupons stop counting 30 days after unlock.'],
+    ['Can I share a coupon that is already on CouponLoop?', 'No. A coupon with the same brand and code is rejected with “This coupon is already on CouponLoop.”, as is the same specific redemption link. Plain home page links may be shared again.'],
     ['Does CouponLoop use a real ad network?', 'No. The current provider is a clearly labelled test ad. No real ad network is connected.'],
     ['How do I request removal or contact support?', `Email ${SITE.contactEmail} with the coupon brand and reason for your request.`],
   ];

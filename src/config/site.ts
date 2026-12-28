@@ -5,12 +5,12 @@ export const SITE = {
   name: 'CouponLoop',
   tagline: 'Pass on a coupon. Pick one up.',
   description:
-    'Share unused one-time coupons and grab one when you need it. A small bazaar of real savings.',
+    'Share unused coupons and public codes, and grab one when you need it. A small bazaar of real savings.',
   contactEmail: 'sujash697@gmail.com', // public contact email
 } as const;
 
 export const COINS = {
-  /** Coins earned by the sharer when a proof of use is approved by admin. */
+  /** Coins earned by the sharer for Protected coupons when a proof of use is approved by admin. Common coupons award no sharer coins. */
   SHARE_REWARD: 10,
   /** Cost to unlock a normal coupon with coins. */
   NORMAL_UNLOCK_COST: 5,

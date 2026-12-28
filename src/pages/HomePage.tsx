@@ -18,6 +18,7 @@ interface LiveCouponRow {
   expires_on: string | null;
   has_no_expiry: boolean;
   tier: 'normal' | 'premium';
+  coupon_kind: 'protected' | 'common';
   status: string;
   source: string | null;
   where_to_use: string | null;
@@ -32,6 +33,7 @@ export function HomePage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string>('all');
   const [tier, setTier] = useState<TierFilter>('all');
+  const [couponKind, setCouponKind] = useState<'protected' | 'common'>('protected');
   const [liveCoupons, setLiveCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -55,9 +57,10 @@ export function HomePage() {
     const { data, error } = await supabase.rpc('list_coupons', {
       p_search: null,
       p_category: category,
-      p_tier: tier,
+      p_tier: couponKind === 'common' ? 'all' : tier,
       p_limit: 50,
       p_offset: 0,
+      p_kind: couponKind,
     });
 
     if (error) {
@@ -79,6 +82,7 @@ export function HomePage() {
         expiresOn: row.expires_on || '9999-12-31',
         hasNoExpiry: row.has_no_expiry,
         tier: row.tier,
+        couponKind: row.coupon_kind,
         status: 'approved',
         sharerName: row.sharer_name || 'Anonymous',
         createdAt: row.created_at,
@@ -94,7 +98,7 @@ export function HomePage() {
 
   useEffect(() => {
     if (!authLoading && configured) void loadCoupons();
-  }, [authLoading, configured, category, tier]);
+  }, [authLoading, configured, category, tier, couponKind]);
 
   useEffect(() => {
     const retryOnline = () => {
@@ -170,9 +174,40 @@ export function HomePage() {
           </div>
         </div>
 
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Coupon type category">
+          {([
+            { value: 'protected', label: 'Protected' },
+            { value: 'common', label: 'Common' },
+          ] as const).map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={couponKind === tab.value}
+              onClick={() => {
+                setCouponKind(tab.value);
+                setTier('all');
+              }}
+              className={[
+                'rounded-full border-2 px-4 py-2 text-[14px] font-bold',
+                couponKind === tab.value
+                  ? 'border-tomato bg-tomato-soft text-tomato'
+                  : 'border-line bg-paper text-ink-muted hover:border-line-dark',
+              ].join(' ')}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        {couponKind === 'common' ? (
+          <p className="rounded-[6px] border border-marigold/50 bg-marigold-soft px-4 py-3 text-[13px] leading-relaxed text-[#5a3e00]">
+            Common coupons may be unlocked by many people. Every unlock costs 5 coins or a completed 5-second test ad; report each unlock before unlocking another. No coins will be awarded for sharing Common coupons.
+          </p>
+        ) : null}
+
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Coupon type">
           <span className="mr-1 text-[13px] font-semibold text-ink-muted">Show:</span>
-          {([
+          {couponKind === 'protected' ? ([
             { value: 'all', label: 'All' },
             { value: 'normal', label: 'Normal' },
             { value: 'premium', label: 'Premium' },
@@ -191,7 +226,7 @@ export function HomePage() {
             >
               {opt.label}
             </button>
-          ))}
+          )) : <span className="text-[13px] text-ink-muted">Common coupons: 5 coins or test ad per unlock</span>}
           <button type="button" onClick={() => void loadCoupons()} className="ml-auto text-[13px] font-semibold text-tomato">
             {loading ? 'Loading…' : 'Refresh'}
           </button>

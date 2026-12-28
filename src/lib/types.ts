@@ -1,6 +1,7 @@
 import type { Category } from '../config/site';
 
 export type CouponTier = 'normal' | 'premium';
+export type CouponKind = 'protected' | 'common';
 
 export type CouponStatus =
   | 'pending'
@@ -25,6 +26,7 @@ export interface Coupon {
   terms: string;
   expiresOn: string; // ISO date (YYYY-MM-DD)
   tier: CouponTier;
+  couponKind: CouponKind;
   status: CouponStatus;
   sharerName: string;
   createdAt: string;
