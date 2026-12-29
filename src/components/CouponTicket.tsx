@@ -84,7 +84,7 @@ export function CouponTicket({ coupon, showStamp = true, to, index = 0 }: Coupon
         to={href}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="coupon-ticket-card relative flex h-full flex-col overflow-hidden rounded-[20px] border border-[#eadfcd] bg-white text-[#2A1B14] no-underline shadow-[0_10px_26px_-14px_rgba(42,27,20,0.2)] focus-visible:outline-offset-4"
+        className="coupon-ticket-card relative flex h-full flex-col overflow-hidden rounded-[20px] border border-[#eadfcd] bg-white text-[#2A1B14] no-underline shadow-[0_10px_26px_-14px_rgba(42,27,20,0.2)] active:scale-[0.985] focus-visible:outline-offset-4"
       >
         {/* Coloured ticket top */}
         <div className={['rounded-t-[19px] px-4 pb-4 pt-4', topClasses].join(' ')}>

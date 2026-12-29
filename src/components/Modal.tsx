@@ -36,16 +36,19 @@ export function Modal({ open, title, onClose, children, actions }: ModalProps) {
   return (
     <dialog
       ref={dialogRef}
-      className="m-auto w-[min(92vw,32rem)] rounded-[8px] border-2 border-line-dark bg-paper p-0 text-ink shadow-[6px_8px_0_rgba(43,33,24,0.18)] backdrop:bg-[#2b2118]/40"
+      className="modal-sheet-dialog m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-[24px] border-x-0 border-b-0 border-t-2 border-line-dark bg-paper p-0 text-ink shadow-[0_-16px_40px_-12px_rgba(43,33,24,0.3)] backdrop:bg-[#2b2118]/45 backdrop:backdrop-blur-[2px] sm:m-auto sm:max-h-[90dvh] sm:w-[min(92vw,32rem)] sm:rounded-[14px] sm:border-2 sm:shadow-[6px_8px_0_rgba(43,33,24,0.18)]"
       aria-labelledby="modal-title"
       onClick={(e) => {
         // Close when clicking the backdrop (the dialog element itself)
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="p-5 sm:p-6">
+      <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
+        <span className="h-1.5 w-11 rounded-full bg-line-dark" />
+      </div>
+      <div className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
         <div className="flex items-start justify-between gap-4">
-          <h2 id="modal-title" className="font-heading text-2xl font-bold text-ink">
+          <h2 id="modal-title" className="font-heading text-xl font-bold text-ink sm:text-2xl">
             {title}
           </h2>
           <Button
@@ -58,7 +61,7 @@ export function Modal({ open, title, onClose, children, actions }: ModalProps) {
           </Button>
         </div>
         <div className="mt-4 text-[15px] leading-relaxed text-ink">{children}</div>
-        {actions ? <div className="mt-6 flex flex-wrap justify-end gap-3">{actions}</div> : (
+        {actions ? <div className="mt-6 flex flex-wrap justify-end gap-2.5 sm:gap-3">{actions}</div> : (
           <div className="mt-6 flex justify-end">
             <Button variant="secondary" onClick={onClose}>Close</Button>
           </div>

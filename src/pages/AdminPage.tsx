@@ -549,7 +549,7 @@ export function AdminPage() {
       {error ? <div className="rounded-[6px] border border-danger/30 bg-danger-soft px-4 py-3 text-[14px] text-danger" role="alert">{error}</div> : null}
       {notice ? <div className="rounded-[6px] border border-success/30 bg-success-soft px-4 py-3 text-[14px] text-success" role="status">{notice}</div> : null}
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Admin sections">
+      <div className="no-scrollbar -mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" role="tablist" aria-label="Admin sections">
         {([
           { id: 'pending', label: `Pending (${items.length})` },
           { id: 'all', label: `All coupons (${allCoupons.length})` },
@@ -569,7 +569,7 @@ export function AdminPage() {
               setNotice(null);
             }}
             className={[
-              'rounded-full border-2 px-4 py-2 text-[14px] font-bold',
+              'shrink-0 whitespace-nowrap rounded-full border-2 px-4 py-2 text-[14px] font-bold',
               activeTab === tab.id
                 ? 'border-tomato bg-tomato-soft text-tomato hover:bg-tomato-soft'
                 : 'border-line bg-paper text-ink-muted hover:border-line-dark hover:bg-paper',

@@ -74,7 +74,7 @@ export function Layout() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-cream text-ink">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-cream text-ink">
       <div
         className="scroll-progress-bar"
         style={{ transform: `scaleX(${scrollProgress})` }}
@@ -101,14 +101,14 @@ export function Layout() {
         </div>
       ) : null}
 
-      <header className="relative z-50 border-b-2 border-line bg-paper">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3 sm:px-6">
-          <NavLink to="/" className="group flex min-w-0 items-center gap-2.5 no-underline sm:gap-3">
-            <span className="logo-badge-spin inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-tomato bg-tomato-soft font-heading text-[18px] font-extrabold text-tomato sm:h-11 sm:w-11 sm:text-[22px]" aria-hidden="true">
+      <header className="sticky top-0 z-50 border-b-2 border-line bg-paper/95 backdrop-blur-md sm:static sm:bg-paper sm:backdrop-blur-none">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2.5 sm:flex-wrap sm:gap-x-3 sm:gap-y-3 sm:px-6 sm:py-3">
+          <NavLink to="/" className="group flex min-w-0 shrink items-center gap-2 no-underline sm:gap-3">
+            <span className="logo-badge-spin inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-tomato bg-tomato-soft font-heading text-[16px] font-extrabold text-tomato sm:h-11 sm:w-11 sm:text-[22px]" aria-hidden="true">
               %
             </span>
             <span className="flex min-w-0 flex-col">
-              <span className="font-heading text-[28px] font-extrabold leading-none tracking-tight text-tomato sm:text-[36px]">
+              <span className="truncate font-heading text-[21px] font-extrabold leading-none tracking-tight text-tomato min-[390px]:text-[24px] sm:text-[36px]">
                 {SITE.name}
               </span>
               <span className="mt-1 hidden text-[12px] font-semibold tracking-[0.04em] text-ink-muted sm:block">
@@ -117,7 +117,7 @@ export function Layout() {
             </span>
           </NavLink>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-3">
             {installPrompt ? (
               <Button
                 type="button"
@@ -136,7 +136,7 @@ export function Layout() {
               to="/notifications"
               className={({ isActive }) =>
                 [
-                  'bell-hover relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+                  'bell-hover relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors sm:h-10 sm:w-10',
                   isActive
                     ? 'border-tomato bg-tomato-soft text-tomato'
                     : 'border-line bg-cream text-ink-muted hover:border-line-dark hover:text-ink',
@@ -146,28 +146,28 @@ export function Layout() {
               title="Notifications"
             >
               <BellIcon />
-              {user ? <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-tomato" aria-label="New notifications" /> : null}
+              {user ? <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-tomato sm:right-1.5 sm:top-1.5" aria-label="New notifications" /> : null}
             </NavLink>
 
             <div
               key={coins}
-              className="coin-pill-interactive coin-pop flex items-center gap-2 rounded-full border-2 border-marigold bg-marigold px-2.5 py-1 text-ink sm:px-3 sm:py-1.5"
+              className="coin-pill-interactive coin-pop flex items-center gap-1.5 rounded-full border-2 border-marigold bg-marigold px-2 py-1 text-ink sm:gap-2 sm:px-3 sm:py-1.5"
               aria-label={`Coin balance: ${coins} coins`}
             >
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-[12px] font-bold text-marigold" aria-hidden="true">₹</span>
-              <span className="text-[14px] font-bold text-ink">{coins}</span>
-              <span className="text-[13px] font-semibold text-ink">coins</span>
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[11px] font-bold text-marigold sm:h-6 sm:w-6 sm:text-[12px]" aria-hidden="true">₹</span>
+              <span className="text-[13px] font-bold text-ink sm:text-[14px]">{coins}</span>
+              <span className="hidden text-[13px] font-semibold text-ink min-[440px]:inline">coins</span>
             </div>
 
             {loading ? (
-              <div className="h-10 w-10 animate-pulse rounded-full border-2 border-line bg-cream" aria-label="Loading" />
+              <div className="h-9 w-9 animate-pulse rounded-full border-2 border-line bg-cream sm:h-10 sm:w-10" aria-label="Loading" />
             ) : user ? (
               <div className="relative">
                 <Button
                   type="button"
                   variant="ghost"
                   onClick={() => setMenuOpen((v) => !v)}
-                  className="h-10 min-h-10 w-10 rounded-full border-2 border-tomato bg-tomato-soft p-0 font-heading text-[15px] font-bold text-tomato hover:bg-tomato-soft"
+                  className="h-9 min-h-9 w-9 rounded-full border-2 border-tomato bg-tomato-soft p-0 font-heading text-[14px] font-bold text-tomato hover:bg-tomato-soft sm:h-10 sm:min-h-10 sm:w-10 sm:text-[15px]"
                   aria-label={`Account: ${displayName}`}
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
@@ -176,12 +176,28 @@ export function Layout() {
                   {initial}
                 </Button>
                 {menuOpen ? (
-                  <div className="absolute right-0 top-12 z-50 w-56 rounded-[8px] border-2 border-line-dark bg-paper p-2 shadow-[4px_6px_0_rgba(43,33,24,0.12)]" role="menu">
+                  <div className="absolute right-0 top-12 z-50 w-56 rounded-[12px] border-2 border-line-dark bg-paper p-2 shadow-[0_14px_30px_-10px_rgba(43,33,24,0.22)]" role="menu">
                     <p className="px-3 py-2 text-[13px] text-ink-muted">
                       Signed in as <span className="font-semibold text-ink">{displayName}</span>
                     </p>
                     {profile?.is_blocked ? (
                       <p className="px-3 pb-2 text-[12px] font-semibold text-danger">This account is blocked.</p>
+                    ) : null}
+                    {installPrompt ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        role="menuitem"
+                        className="flex w-full justify-start rounded-md px-3 py-2 text-left text-[14px] font-semibold text-tomato hover:bg-cream sm:hidden"
+                        onClick={async () => {
+                          setMenuOpen(false);
+                          await installPrompt.prompt();
+                          await installPrompt.userChoice;
+                          setInstallPrompt(null);
+                        }}
+                      >
+                        Install app
+                      </Button>
                     ) : null}
                     <NavLink
                       to="/notifications"
@@ -217,12 +233,12 @@ export function Layout() {
               <Button
                 type="button"
                 onClick={handleSignIn}
-                className="min-h-10 px-3.5 py-2 text-[14px]"
+                className="min-h-9 px-3 py-1.5 text-[13px] sm:min-h-10 sm:px-3.5 sm:py-2 sm:text-[14px]"
               >
                 Sign in
               </Button>
             ) : (
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-line-dark bg-cream-deep font-heading text-[15px] font-bold text-ink" title="Connect Supabase to enable sign-in">
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-line-dark bg-cream-deep font-heading text-[14px] font-bold text-ink sm:h-10 sm:w-10 sm:text-[15px]" title="Connect Supabase to enable sign-in">
                 G
               </div>
             )}
@@ -328,12 +344,12 @@ export function Layout() {
         </div>
       </footer>
 
-      {/* Mobile bottom nav */}
+      {/* Mobile bottom nav — frosted floating dock feel */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-line bg-paper pb-[env(safe-area-inset-bottom)] sm:hidden"
+        className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t-2 border-line/80 bg-paper/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_-14px_rgba(42,27,20,0.22)] backdrop-blur-md sm:hidden"
         aria-label="Main"
       >
-        <ul className="mx-auto grid max-w-lg grid-cols-4">
+        <ul className="mx-auto grid max-w-lg grid-cols-4 px-1 pt-1">
           {navItems.map((item) => (
             <li key={item.to}>
               <NavLink
@@ -341,7 +357,7 @@ export function Layout() {
                 end={item.to === '/'}
                 className={({ isActive }) =>
                   [
-                    'flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold no-underline',
+                    'flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 py-1.5 text-[11px] font-semibold no-underline transition-transform active:scale-95',
                     isActive ? 'text-tomato' : 'text-ink-muted',
                   ].join(' ')
                 }
@@ -350,8 +366,8 @@ export function Layout() {
                   <>
                     <span
                       className={[
-                        'inline-flex h-8 w-8 items-center justify-center rounded-full',
-                        isActive ? 'bg-tomato-soft' : '',
+                        'inline-flex h-8 w-12 items-center justify-center rounded-full transition-all duration-200',
+                        isActive ? 'bg-tomato-soft scale-105' : '',
                       ].join(' ')}
                     >
                       <item.icon />

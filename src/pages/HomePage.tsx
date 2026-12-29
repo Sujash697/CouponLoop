@@ -129,7 +129,7 @@ export function HomePage() {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-[20px] border-2 border-line bg-paper px-5 py-7 sm:px-8 sm:py-10">
+      <section className="relative overflow-hidden rounded-[20px] border-2 border-line bg-paper px-4 py-5 sm:px-8 sm:py-10">
         <button
           type="button"
           key={coinSpins}
@@ -137,35 +137,35 @@ export function HomePage() {
           title="Tap to flip!"
           aria-label="Flip coin"
           className={[
-            'coin-float coin-interactive absolute right-4 top-4 flex h-16 w-16 select-none items-center justify-center rounded-full border-[3px] border-[#d99a1b] bg-marigold font-heading font-extrabold text-ink shadow-[0_5px_0_rgba(42,27,20,0.12)] sm:right-8 sm:top-8 sm:h-28 sm:w-28 sm:border-4',
+            'coin-float coin-interactive absolute right-3 top-3 flex h-14 w-14 select-none items-center justify-center rounded-full border-[3px] border-[#d99a1b] bg-marigold font-heading font-extrabold text-ink shadow-[0_5px_0_rgba(42,27,20,0.12)] sm:right-8 sm:top-8 sm:h-28 sm:w-28 sm:border-4',
             coinSpins > 0 ? 'coin-flip-burst' : '',
           ].join(' ')}
         >
-          <span className="flex h-[78%] w-[78%] items-center justify-center rounded-full border-2 border-dashed border-[#d99a1b] text-[26px] leading-none sm:text-[46px]">₹</span>
+          <span className="flex h-[78%] w-[78%] items-center justify-center rounded-full border-2 border-dashed border-[#d99a1b] text-[24px] leading-none sm:text-[46px]">₹</span>
         </button>
 
         <div className="relative pr-14 sm:pr-32">
-          <p className="font-heading text-[13px] font-extrabold uppercase tracking-[0.16em] text-tomato">
+          <p className="font-heading text-[12px] font-extrabold uppercase tracking-[0.16em] text-tomato sm:text-[13px]">
             The coupon bazaar
           </p>
           <h1
-            className="mt-3 font-heading font-extrabold leading-[1.05] tracking-tight text-ink"
-            style={{ fontSize: 'clamp(40px, 7vw, 76px)' }}
+            className="mt-2 font-heading font-extrabold leading-[1.04] tracking-tight text-ink sm:mt-3"
+            style={{ fontSize: 'clamp(36px, 7vw, 76px)' }}
           >
             <span className="block">Unused coupon?</span>
             <span className="block text-tomato">Pass it on.</span>
           </h1>
-          <p className="mt-4 max-w-xl text-[17px] font-semibold leading-relaxed text-ink sm:text-[20px]">
+          <p className="mt-3 max-w-xl text-[16px] font-semibold leading-relaxed text-ink sm:mt-4 sm:text-[20px]">
             Share what you won&apos;t use. Pick up what you will.
           </p>
           <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-ink-muted sm:text-[15px]">
             {SITE.description} Browse public coupon previews without an account. Sign in only when you want to share or unlock.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button type="button" onClick={scrollToCouponList}>
+          <div className="mt-5 grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 sm:mt-6 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+            <Button type="button" onClick={scrollToCouponList} className="w-full sm:w-auto">
               Get a coupon
             </Button>
-            <Link to="/share" className="app-button-base app-button-secondary">
+            <Link to="/share" className="app-button-base app-button-secondary w-full sm:w-auto">
               Share a coupon
             </Link>
           </div>

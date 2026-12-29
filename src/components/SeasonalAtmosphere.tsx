@@ -124,9 +124,20 @@ const STARS = Array.from({ length: 18 }, (_, i) => ({
 
 export function SeasonalAtmosphere() {
   const [atmosphere, setAtmosphere] = useState<AtmosphereState>(() => detectAtmosphere(new Date()));
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false,
+  );
   const [bursts, setBursts] = useState<BurstParticle[]>([]);
   const particlesLayerRef = useRef<HTMLDivElement>(null);
   const burstIdRef = useRef(0);
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 639px)');
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     const refresh = () => setAtmosphere(detectAtmosphere(new Date()));
@@ -151,24 +162,25 @@ export function SeasonalAtmosphere() {
     // Interactive click/tap burst of seasonal particles (never blocks clicks).
     const handlePointerDown = (event: PointerEvent) => {
       if (reduceMotion.matches) return;
-      const count = 7;
+      const mobileNow = window.matchMedia('(max-width: 639px)').matches;
+      const count = mobileNow ? 5 : 7;
       const next: BurstParticle[] = [];
       for (let i = 0; i < count; i += 1) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-        const distance = 28 + Math.random() * 44;
+        const distance = (mobileNow ? 22 : 28) + Math.random() * (mobileNow ? 28 : 44);
         next.push({
           id: ++burstIdRef.current,
           x: event.clientX,
           y: event.clientY,
           dx: Math.cos(angle) * distance,
-          dy: Math.sin(angle) * distance - 12,
-          size: 6 + Math.random() * 7,
+          dy: Math.sin(angle) * distance - 10,
+          size: (mobileNow ? 5 : 6) + Math.random() * 6,
           rot: Math.round(Math.random() * 360),
           variant: i % 3,
         });
       }
       const createdIds = new Set(next.map((item) => item.id));
-      setBursts((current) => [...current.slice(-28), ...next]);
+      setBursts((current) => [...current.slice(mobileNow ? -14 : -28), ...next]);
       window.setTimeout(() => {
         setBursts((current) => current.filter((item) => !createdIds.has(item.id)));
       }, 760);
@@ -186,6 +198,9 @@ export function SeasonalAtmosphere() {
   const showStars = timeOfDay === 'night';
   const moodClass = useMemo(() => `season-mood-${timeOfDay}`, [timeOfDay]);
 
+  const visibleStars = isMobile ? STARS.slice(0, 10) : STARS;
+  const visibleParticles = isMobile ? PARTICLES.slice(0, 14) : PARTICLES;
+
   return (
     <div
       className={['seasonal-atmosphere', `season-${season}`, moodClass].join(' ')}
@@ -195,7 +210,7 @@ export function SeasonalAtmosphere() {
 
       {showStars ? (
         <div className="seasonal-stars">
-          {STARS.map((star) => (
+          {visibleStars.map((star) => (
             <span
               key={star.id}
               className="seasonal-star"
@@ -213,7 +228,7 @@ export function SeasonalAtmosphere() {
       ) : null}
 
       <div ref={particlesLayerRef} className="seasonal-particles">
-        {PARTICLES.map((p) => (
+        {visibleParticles.map((p) => (
           <span
             key={p.id}
             className={`seasonal-particle variant-${p.variant}`}
