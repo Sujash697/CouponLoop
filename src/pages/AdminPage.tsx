@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Button } from '../components/Button';
 import { useAuth } from '../features/auth/useAuth';
 import { supabase } from '../lib/supabase';
 
@@ -256,9 +257,9 @@ export function AdminPage() {
           <h1 className="mt-2 font-heading text-[34px] font-extrabold text-ink">Pending coupons</h1>
           <p className="mt-2 text-[15px] text-ink-muted">Review details and mark normal/premium. Approval does not guarantee the code works.</p>
         </div>
-        <button
+        <Button
           type="button"
-          className="admin-refresh-button"
+          variant="secondary"
           onClick={() => void load()}
           disabled={loading}
           aria-label={loading ? 'Refreshing coupon list' : 'Refresh coupon list'}
@@ -277,7 +278,7 @@ export function AdminPage() {
             <path d="M20 4v7h-7" />
           </svg>
           <span>{loading ? 'Refreshing…' : 'Refresh'}</span>
-        </button>
+        </Button>
       </div>
 
       {error ? <div className="rounded-[6px] border border-danger/30 bg-danger-soft px-4 py-3 text-[14px] text-danger" role="alert">{error}</div> : null}
@@ -285,7 +286,7 @@ export function AdminPage() {
       <section className="rounded-[8px] border-2 border-line-dark bg-paper p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-heading text-[20px] font-bold text-ink">Users</h2>
-          <button type="button" className="admin-refresh-button" onClick={() => void loadUsers()} disabled={usersLoading}>Refresh users</button>
+          <Button type="button" variant="secondary" onClick={() => void loadUsers()} disabled={usersLoading}>Refresh users</Button>
         </div>
         {usersLoading ? (
           <p className="mt-4 text-[14px] text-ink-muted">Loading users…</p>
@@ -311,7 +312,7 @@ export function AdminPage() {
       <section className="rounded-[8px] border-2 border-line-dark bg-paper p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-heading text-[20px] font-bold text-ink">Active Common coupons</h2>
-          <button type="button" className="admin-refresh-button" onClick={() => void loadCommonCoupons()} disabled={commonLoading}>Refresh Common</button>
+          <Button type="button" variant="secondary" onClick={() => void loadCommonCoupons()} disabled={commonLoading}>Refresh Common</Button>
         </div>
         <p className="mt-2 text-[13px] text-ink-muted">Common codes can be unlocked by multiple different receivers. No coins will be awarded for sharing Common coupons.</p>
         {commonLoading ? (
@@ -340,7 +341,7 @@ export function AdminPage() {
                     aria-label={`Reason for removing ${coupon.brand} Common coupon`}
                     className="min-w-[220px] flex-1 rounded-[6px] border-2 border-line bg-paper px-3 py-2 text-[14px]"
                   />
-                  <button type="button" className="admin-reject-button" disabled={busy === coupon.id} onClick={() => void removeCommonCoupon(coupon)}>Remove Common coupon</button>
+                  <Button type="button" variant="danger" disabled={busy === coupon.id} onClick={() => void removeCommonCoupon(coupon)}>Remove Common coupon</Button>
                 </div>
               </article>
             ))}
@@ -351,7 +352,7 @@ export function AdminPage() {
       <section className="rounded-[8px] border-2 border-line-dark bg-paper p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-heading text-[20px] font-bold text-ink">Proof reports</h2>
-          <button type="button" className="admin-refresh-button" onClick={() => void loadReports()} disabled={reportsLoading}>Refresh reports</button>
+          <Button type="button" variant="secondary" onClick={() => void loadReports()} disabled={reportsLoading}>Refresh reports</Button>
         </div>
         {reportsLoading ? (
           <p className="mt-4 text-[14px] text-ink-muted">Loading reports…</p>
@@ -369,12 +370,12 @@ export function AdminPage() {
                 {report.note ? <p className="mt-1 text-[14px] text-ink-muted">Note: {report.note}</p> : null}
                 {report.screenshot_path ? <ProofScreenshot path={report.screenshot_path} /> : null}
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
-                  <button type="button" className="admin-approve-button" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'proof_approved')}>
+                  <Button type="button" variant="success" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'proof_approved')}>
                     {report.coupon_kind === 'common' ? 'Approve proof (no sharer coins)' : 'Proof approved (+10)'}
-                  </button>
-                  <button type="button" className="admin-reject-button" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'fake_used_invalid')}>Fake/used/invalid</button>
-                  <button type="button" className="app-button app-button-secondary" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'receiver_mistake')}>Receiver mistake</button>
-                  <button type="button" className="app-button app-button-secondary" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'cannot_tell')}>Cannot tell</button>
+                  </Button>
+                  <Button type="button" variant="danger" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'fake_used_invalid')}>Fake/used/invalid</Button>
+                  <Button type="button" variant="secondary" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'receiver_mistake')}>Receiver mistake</Button>
+                  <Button type="button" variant="secondary" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'cannot_tell')}>Cannot tell</Button>
                 </div>
               </article>
             ))}
@@ -494,24 +495,24 @@ export function AdminPage() {
                         const approveDisabled = busy === coupon.id || rejectionReason.length > 0;
                         return (
                           <>
-                            <button
+                            <Button
                               type="button"
-                              className="admin-reject-button"
+                              variant="danger"
                               disabled={rejectDisabled}
                               onClick={() => void review(coupon, 'rejected')}
                             >
                               <span aria-hidden="true">×</span>
                               Reject
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
-                              className="admin-approve-button"
+                              variant="success"
                               disabled={approveDisabled}
                               onClick={() => void review(coupon, 'approved')}
                             >
                               <span aria-hidden="true">✓</span>
                               {busy === coupon.id ? 'Saving…' : 'Approve'}
-                            </button>
+                            </Button>
                           </>
                         );
                       })()}
@@ -621,14 +622,15 @@ function CopyValue({
           {display}
         </p>
       </div>
-      <button
+      <Button
         type="button"
+        variant="secondary"
         onClick={() => void handleCopy()}
-        className="shrink-0 rounded-[5px] border border-line-dark bg-paper px-2.5 py-1.5 text-[12px] font-bold text-tomato hover:bg-tomato-soft"
+        className="min-h-9 shrink-0 px-2.5 py-1.5 text-[12px] text-tomato"
         aria-label={`Copy ${label}`}
       >
         {copied ? 'Copied' : 'Copy'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -692,26 +694,26 @@ function AdminUserRow({
       {target.role !== 'admin' ? (
         <div className="mt-3 flex flex-wrap justify-end gap-2">
           {target.is_blocked ? (
-            <button type="button" className="app-button app-button-secondary" disabled={busy} onClick={() => onUnblock()}>Unblock user</button>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => onUnblock()}>Unblock user</Button>
           ) : (
-            <button type="button" className="admin-reject-button" disabled={busy} onClick={() => onBlock()}>Block user</button>
+            <Button type="button" variant="danger" disabled={busy} onClick={() => onBlock()}>Block user</Button>
           )}
-          <button
+          <Button
             type="button"
-            className="app-button app-button-secondary"
+            variant="secondary"
             disabled={busy || Number(coinAmount) === 0 || coinAmount === '' || Number.isNaN(Number(coinAmount))}
             onClick={() => onAdjust(Number(coinAmount), reason)}
           >
             Adjust coins
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="admin-reject-button"
+            variant="danger"
             disabled={busy || target.coin_balance === 0}
             onClick={() => onSetZero(reason)}
           >
             Set coins to zero
-          </button>
+          </Button>
         </div>
       ) : (
         <p className="mt-3 text-[12px] text-ink-muted">Admin accounts cannot be blocked or adjusted here.</p>

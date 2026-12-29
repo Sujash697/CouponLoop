@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
 type Size = 'md' | 'lg';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -11,15 +11,16 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'app-button app-button-primary',
-  secondary: 'app-button app-button-secondary',
-  ghost: 'app-button app-button-ghost',
-  danger: 'app-button app-button-danger',
+  primary: 'app-button-primary',
+  secondary: 'app-button-secondary',
+  ghost: 'app-button-ghost',
+  danger: 'app-button-danger',
+  success: 'app-button-success',
 };
 
 const sizeClasses: Record<Size, string> = {
-  md: 'px-4 py-2.5 text-[15px]',
-  lg: 'px-5 py-3.5 text-base',
+  md: 'text-[15px]',
+  lg: 'text-base',
 };
 
 export function Button({

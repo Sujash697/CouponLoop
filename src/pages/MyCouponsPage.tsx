@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from '../components/Button';
 import { useAuth } from '../features/auth/useAuth';
 import { prepareCouponImage } from '../lib/image';
 import { supabase } from '../lib/supabase';
@@ -111,20 +112,22 @@ export function MyCouponsPage() {
 
       <div className="flex gap-2" role="tablist" aria-label="Coupon lists">
         {(['shared', 'unlocked'] as const).map((tabName) => (
-          <button
+          <Button
             key={tabName}
+            type="button"
+            variant="ghost"
             role="tab"
             aria-selected={tab === tabName}
             onClick={() => setTab(tabName)}
             className={[
               'rounded-full border-2 px-4 py-2 text-[14px] font-semibold',
               tab === tabName
-                ? 'border-tomato bg-tomato-soft text-tomato'
-                : 'border-line bg-paper text-ink-muted hover:border-line-dark',
+                ? 'border-tomato bg-tomato-soft text-tomato hover:bg-tomato-soft'
+                : 'border-line bg-paper text-ink-muted hover:border-line-dark hover:bg-paper',
             ].join(' ')}
           >
             {tabName === 'shared' ? 'Shared by me' : 'Unlocked by me'}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -283,9 +286,9 @@ function UnlockedCouponCard({ unlock, onChanged }: { unlock: UnlockedRow; onChan
           </p>
         </div>
         {!unlock.decision && unlock.report_status !== 'worked' && unlock.report_status !== 'failed' ? (
-          <button type="button" className="submit-coupon-button" onClick={() => setOpen((value) => !value)}>
+          <Button type="button" onClick={() => setOpen((value) => !value)}>
             {open ? 'Close report' : 'Report result'}
-          </button>
+          </Button>
         ) : null}
       </div>
 
@@ -348,9 +351,9 @@ function UnlockedCouponCard({ unlock, onChanged }: { unlock: UnlockedRow; onChan
             </div>
           ) : null}
 
-          <button type="button" className="submit-coupon-button" disabled={!canSubmit || busy} onClick={() => void submit()}>
+          <Button type="button" disabled={!canSubmit || busy} onClick={() => void submit()}>
             {busy ? 'Submitting…' : 'Submit report'}
-          </button>
+          </Button>
         </div>
       ) : null}
     </div>

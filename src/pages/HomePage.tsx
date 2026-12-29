@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from '../components/Button';
 import { CouponTicket } from '../components/CouponTicket';
 import { CATEGORIES, SITE } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
@@ -118,32 +119,76 @@ export function HomePage() {
     ));
   }, [query, liveCoupons]);
 
+  const scrollToCouponList = () => {
+    const target = document.getElementById('coupon-list');
+    if (!target) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  };
+
   return (
     <div className="space-y-6">
-      <section className="rounded-[8px] border-2 border-line-dark bg-paper px-5 py-6 sm:px-7 sm:py-7">
-        <p className="font-heading text-[13px] font-bold uppercase tracking-[0.16em] text-tomato">
-          The coupon bazaar
-        </p>
-        <h1 className="mt-2 max-w-2xl font-heading text-[34px] font-extrabold leading-[1.05] text-ink sm:text-[44px]">
-          Got a coupon you won&apos;t use?{' '}
-          <span className="text-tomato">Pass it on.</span>
-        </h1>
-        <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-ink-muted">
-          {SITE.description} Browse public coupon previews without an account. Sign in only when you want to share or unlock.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3 text-[13px] font-semibold text-ink-muted">
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-3 py-1.5">
-            <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
-            Real people, real coupons
-          </span>
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-3 py-1.5">
-            <span className="h-2 w-2 rounded-full bg-marigold" aria-hidden="true" />
-            No money needed
-          </span>
+      <section className="relative overflow-hidden rounded-[20px] border-2 border-line bg-paper px-5 py-7 sm:px-8 sm:py-10">
+        <div
+          className="coin-float pointer-events-none absolute right-4 top-4 flex h-16 w-16 select-none items-center justify-center rounded-full border-[3px] border-[#d99a1b] bg-marigold font-heading font-extrabold text-ink shadow-[0_5px_0_rgba(42,27,20,0.12)] sm:right-8 sm:top-8 sm:h-28 sm:w-28 sm:border-4"
+          aria-hidden="true"
+        >
+          <span className="flex h-[78%] w-[78%] items-center justify-center rounded-full border-2 border-dashed border-[#d99a1b] text-[26px] leading-none sm:text-[46px]">₹</span>
         </div>
-        <div className="mt-5 flex flex-wrap gap-4 text-[14px] font-bold">
-          <Link to="/how-it-works" className="text-tomato">How it works →</Link>
-          <Link to="/faq" className="text-tomato">Frequently asked questions →</Link>
+
+        <div className="relative pr-14 sm:pr-32">
+          <p className="font-heading text-[13px] font-extrabold uppercase tracking-[0.16em] text-tomato">
+            The coupon bazaar
+          </p>
+          <h1
+            className="mt-3 font-heading font-extrabold leading-[1.05] tracking-tight text-ink"
+            style={{ fontSize: 'clamp(40px, 7vw, 76px)' }}
+          >
+            <span className="block">Unused coupon?</span>
+            <span className="block text-tomato">Pass it on.</span>
+          </h1>
+          <p className="mt-4 max-w-xl text-[17px] font-semibold leading-relaxed text-ink sm:text-[20px]">
+            Share what you won&apos;t use. Pick up what you will.
+          </p>
+          <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-ink-muted sm:text-[15px]">
+            {SITE.description} Browse public coupon previews without an account. Sign in only when you want to share or unlock.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Button type="button" onClick={scrollToCouponList}>
+              Get a coupon
+            </Button>
+            <Link to="/share" className="app-button-base app-button-secondary">
+              Share a coupon
+            </Link>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-2 text-[13px] font-semibold text-ink-muted">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-3 py-1.5">
+              <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+              Real people, real coupons
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-cream px-3 py-1.5">
+              <span className="h-2 w-2 rounded-full bg-marigold" aria-hidden="true" />
+              No money needed
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-7 rounded-[14px] border border-dashed border-line bg-cream px-4 py-4 sm:mt-8 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h2 className="font-heading text-[18px] font-extrabold text-ink">How it works</h2>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] font-bold">
+              <Link to="/how-it-works" className="text-tomato">How it works →</Link>
+              <Link to="/faq" className="text-tomato">Frequently asked questions →</Link>
+            </div>
+          </div>
+          <ol className="mt-3 flex flex-wrap gap-2.5 text-[14px] font-semibold text-ink sm:gap-3 sm:text-[15px]">
+            {(['Share', 'Unlock', 'Report and earn coins'] as const).map((step, index) => (
+              <li key={step} className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3.5 py-2">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-marigold font-heading text-[13px] font-extrabold text-ink" aria-hidden="true">{index + 1}</span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -179,9 +224,10 @@ export function HomePage() {
             { value: 'protected', label: 'Protected' },
             { value: 'common', label: 'Common' },
           ] as const).map((tab) => (
-            <button
+            <Button
               key={tab.value}
               type="button"
+              variant="ghost"
               role="tab"
               aria-selected={couponKind === tab.value}
               onClick={() => {
@@ -191,12 +237,12 @@ export function HomePage() {
               className={[
                 'rounded-full border-2 px-4 py-2 text-[14px] font-bold',
                 couponKind === tab.value
-                  ? 'border-tomato bg-tomato-soft text-tomato'
-                  : 'border-line bg-paper text-ink-muted hover:border-line-dark',
+                  ? 'border-tomato bg-tomato-soft text-tomato hover:bg-tomato-soft'
+                  : 'border-line bg-paper text-ink-muted hover:border-line-dark hover:bg-paper',
               ].join(' ')}
             >
               {tab.label}
-            </button>
+            </Button>
           ))}
         </div>
         {couponKind === 'common' ? (
@@ -212,58 +258,82 @@ export function HomePage() {
             { value: 'normal', label: 'Normal' },
             { value: 'premium', label: 'Premium' },
           ] as const).map((opt) => (
-            <button
+            <Button
               key={opt.value}
               type="button"
+              variant="ghost"
               aria-pressed={tier === opt.value}
               onClick={() => setTier(opt.value)}
               className={[
                 'rounded-full border-2 px-3.5 py-1.5 text-[13px] font-semibold transition-colors',
                 tier === opt.value
-                  ? 'border-tomato bg-tomato-soft text-tomato'
-                  : 'border-line bg-paper text-ink-muted hover:border-line-dark hover:text-ink',
+                  ? 'border-tomato bg-tomato-soft text-tomato hover:bg-tomato-soft'
+                  : 'border-line bg-paper text-ink-muted hover:border-line-dark hover:bg-paper hover:text-ink',
               ].join(' ')}
             >
               {opt.label}
-            </button>
+            </Button>
           )) : <span className="text-[13px] text-ink-muted">Common coupons: 5 coins or test ad per unlock</span>}
-          <button type="button" onClick={() => void loadCoupons()} className="ml-auto text-[13px] font-semibold text-tomato">
-            {loading ? 'Loading…' : 'Refresh'}
-          </button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => void loadCoupons()}
+            disabled={loading}
+            aria-busy={loading}
+            aria-label={loading ? 'Refreshing coupons' : 'Refresh coupons'}
+            className="ml-auto min-h-10 gap-2 rounded-full border-line-dark bg-paper px-4 py-2 text-[13px] font-semibold text-ink hover:border-tomato hover:bg-tomato-soft hover:text-tomato"
+          >
+            <svg
+              className={loading ? 'admin-refresh-icon is-loading' : 'admin-refresh-icon'}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 11a8 8 0 1 0-2.34 5.66" />
+              <path d="M20 4v7h-7" />
+            </svg>
+            <span>{loading ? 'Refreshing…' : 'Refresh'}</span>
+          </Button>
         </div>
       </section>
 
       {loadError ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-danger/30 bg-danger-soft px-4 py-3 text-[14px] text-danger" role="alert">
           <span>{loadError}</span>
-          <button
+          <Button
             type="button"
-            className="rounded-[5px] border border-line-dark bg-paper px-3 py-1.5 font-semibold text-ink"
+            variant="secondary"
+            className="px-3 py-1.5 text-[14px]"
             onClick={() => void loadCoupons()}
           >
             Retry
-          </button>
+          </Button>
         </div>
       ) : null}
 
-      <section aria-label="Available coupons">
+      <section id="coupon-list" aria-label="Available coupons" className="scroll-mt-6">
         {loading ? (
           <div className="rounded-[8px] border-2 border-line bg-paper px-6 py-10 text-center text-[15px] text-ink-muted">Loading coupons…</div>
         ) : coupons.length > 0 ? (
-          <div className="grid gap-4">
-            {coupons.map((coupon) => <CouponTicket key={coupon.id} coupon={coupon} />)}
+          <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {coupons.map((coupon, index) => <CouponTicket key={coupon.id} coupon={coupon} index={index} />)}
           </div>
         ) : (
           <div className="rounded-[8px] border-2 border-dashed border-line-dark bg-paper px-6 py-12 text-center">
             <p className="font-heading text-2xl font-bold text-ink">No coupons match that</p>
             <p className="mt-2 text-[15px] text-ink-muted">Try a different search or clear the filters.</p>
-            <button
+            <Button
               type="button"
-              className="mt-4 text-[15px] font-semibold text-tomato underline underline-offset-2"
+              variant="ghost"
+              className="mt-4 text-[15px] font-semibold text-tomato underline underline-offset-2 hover:bg-transparent"
               onClick={() => { setQuery(''); setCategory('all'); setTier('all'); }}
             >
               Clear filters
-            </button>
+            </Button>
           </div>
         )}
       </section>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Button } from '../components/Button';
 import { useAuth } from '../features/auth/useAuth';
 import { supabase } from '../lib/supabase';
 
@@ -79,10 +80,11 @@ export function NotificationsPage() {
                 notification.is_read ? 'border-line bg-paper' : 'border-line-dark bg-marigold-soft',
               ].join(' ')}
             >
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => void markRead(notification.id)}
-                className="flex w-full items-start gap-3 text-left"
+                className="flex w-full items-start justify-start gap-3 text-left font-normal text-ink hover:bg-transparent"
                 aria-label={notification.is_read ? 'Notification' : 'Mark notification as read'}
               >
                 <span className={['mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full', notification.is_read ? 'bg-line-dark' : 'bg-tomato'].join(' ')} aria-hidden="true" />
@@ -90,7 +92,7 @@ export function NotificationsPage() {
                   <span className={['block text-[15px] leading-relaxed', notification.is_read ? 'text-ink-muted' : 'font-medium text-ink'].join(' ')}>{notification.message}</span>
                   <span className="mt-1 block text-[12px] text-ink-muted">{formatDate(notification.created_at)}</span>
                 </span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

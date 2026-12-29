@@ -48,14 +48,14 @@ export function Modal({ open, title, onClose, children, actions }: ModalProps) {
           <h2 id="modal-title" className="font-heading text-2xl font-bold text-ink">
             {title}
           </h2>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             onClick={onClose}
-            className="rounded px-2 py-1 text-[20px] leading-none text-ink-muted hover:bg-cream-deep hover:text-ink"
+            className="h-10 min-h-10 w-10 rounded-full p-0 text-[20px] leading-none text-ink-muted hover:bg-cream-deep hover:text-ink"
             aria-label="Close"
           >
             ×
-          </button>
+          </Button>
         </div>
         <div className="mt-4 text-[15px] leading-relaxed text-ink">{children}</div>
         {actions ? <div className="mt-6 flex flex-wrap justify-end gap-3">{actions}</div> : (

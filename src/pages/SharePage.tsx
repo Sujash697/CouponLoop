@@ -267,13 +267,9 @@ export function SharePage() {
 
         <div className="flex flex-col gap-3 border-t border-dashed border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[13px] text-ink-muted">You can submit up to {LIMITS.MAX_UPLOADS_PER_DAY} coupons per day.</p>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="submit-coupon-button"
-          >
+          <Button type="submit" disabled={submitting}>
             {submitting ? 'Submitting…' : 'Submit for review'}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

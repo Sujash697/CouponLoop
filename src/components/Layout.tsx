@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { SITE } from '../config/site';
+import { Button } from './Button';
+import { CursorLight } from './CursorLight';
 import { useAuth } from '../features/auth/useAuth';
-import { applyTheme, getInitialTheme, type ThemeMode } from '../lib/theme';
 import type { InstallPromptEvent } from '../lib/installPrompt';
 
 const navItems = [
@@ -16,13 +17,14 @@ export function Layout() {
   const { configured, loading, user, profile, signInWithGoogle, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signInError, setSignInError] = useState<string | null>(null);
-  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    delete document.documentElement.dataset.theme;
+    document.documentElement.style.colorScheme = '';
+    localStorage.removeItem('couponloop-theme');
+  }, []);
 
   useEffect(() => {
     const promptReady = (event: Event) => {
@@ -55,7 +57,8 @@ export function Layout() {
   };
 
   return (
-    <div className="min-h-svh bg-cream text-ink">
+    <div className="flex min-h-dvh flex-col bg-cream text-ink">
+      <CursorLight />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded focus:bg-paper focus:px-4 focus:py-2 focus:text-ink focus:shadow"
@@ -64,38 +67,39 @@ export function Layout() {
       </a>
 
       {isOffline ? (
-        <div className="border-b-2 border-marigold/50 bg-marigold-soft px-4 py-3 text-center text-[13px] text-[#5a3e00]" role="status">
+        <div className="relative z-10 border-b-2 border-marigold/50 bg-marigold-soft px-4 py-3 text-center text-[13px] text-[#5a3e00]" role="status">
           <strong>You are offline.</strong> The app shell may remain open, but coupon codes and screenshots cannot be loaded until your connection returns.
         </div>
       ) : null}
 
       {!configured ? (
-        <div className="border-b-2 border-marigold/50 bg-marigold-soft px-4 py-2 text-center text-[13px] text-[#5a3e00]">
+        <div className="relative z-10 border-b-2 border-marigold/50 bg-marigold-soft px-4 py-2 text-center text-[13px] text-[#5a3e00]">
           <strong>Setup needed:</strong> Supabase isn’t connected yet. Real app features will appear after Supabase is configured.
         </div>
       ) : null}
 
-      <header className="border-b-2 border-line bg-paper">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <NavLink to="/" className="flex items-center gap-2 no-underline">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border-2 border-tomato bg-tomato-soft font-heading text-[18px] font-extrabold text-tomato" aria-hidden="true">
+      <header className="relative z-10 border-b-2 border-line bg-paper">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3 sm:px-6">
+          <NavLink to="/" className="flex min-w-0 items-center gap-2.5 no-underline sm:gap-3">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-tomato bg-tomato-soft font-heading text-[18px] font-extrabold text-tomato sm:h-11 sm:w-11 sm:text-[22px]" aria-hidden="true">
               %
             </span>
-            <span className="flex flex-col">
-              <span className="font-heading text-[22px] font-extrabold leading-none tracking-tight text-tomato">
+            <span className="flex min-w-0 flex-col">
+              <span className="font-heading text-[28px] font-extrabold leading-none tracking-tight text-tomato sm:text-[36px]">
                 {SITE.name}
               </span>
-              <span className="hidden text-[11px] font-semibold tracking-[0.04em] text-ink-muted sm:block">
+              <span className="mt-1 hidden text-[12px] font-semibold tracking-[0.04em] text-ink-muted sm:block">
                 {SITE.tagline}
               </span>
             </span>
           </NavLink>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
             {installPrompt ? (
-              <button
+              <Button
                 type="button"
-                className="hidden min-h-[40px] items-center rounded-[6px] border-2 border-line-dark bg-paper px-3 text-[13px] font-semibold text-ink hover:bg-cream-deep sm:inline-flex"
+                variant="secondary"
+                className="hidden min-h-10 px-3 text-[13px] text-ink hover:bg-cream-deep sm:inline-flex"
                 onClick={async () => {
                   await installPrompt.prompt();
                   await installPrompt.userChoice;
@@ -103,62 +107,50 @@ export function Layout() {
                 }}
               >
                 Install app
-              </button>
+              </Button>
             ) : null}
-            <button
-              type="button"
-              className="theme-toggle-button"
-              onClick={() => setTheme((current) => current === 'light' ? 'dark' : 'light')}
-              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-              title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-            >
-              {theme === 'light' ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5 8.5 8.5 0 1 0 20.5 14.3Z" />
-                </svg>
-              )}
-            </button>
             <NavLink
               to="/notifications"
               className={({ isActive }) =>
                 [
-                  'relative inline-flex h-10 w-10 items-center justify-center rounded-full border-2 transition-colors',
+                  'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
                   isActive
                     ? 'border-tomato bg-tomato-soft text-tomato'
                     : 'border-line bg-cream text-ink-muted hover:border-line-dark hover:text-ink',
                 ].join(' ')
               }
               aria-label="Notifications"
+              title="Notifications"
             >
               <BellIcon />
               {user ? <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-tomato" aria-label="New notifications" /> : null}
             </NavLink>
 
-            <div className="hidden items-center gap-2 rounded-full border-2 border-line bg-cream px-3 py-1.5 sm:flex">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-marigold text-[12px] font-bold text-[#5a3e00]" aria-hidden="true">₹</span>
+            <div
+              className="flex items-center gap-2 rounded-full border-2 border-marigold bg-marigold px-2.5 py-1 text-ink sm:px-3 sm:py-1.5"
+              aria-label={`Coin balance: ${coins} coins`}
+            >
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-[12px] font-bold text-marigold" aria-hidden="true">₹</span>
               <span className="text-[14px] font-bold text-ink">{coins}</span>
-              <span className="text-[13px] text-ink-muted">coins</span>
+              <span className="text-[13px] font-semibold text-ink">coins</span>
             </div>
 
             {loading ? (
               <div className="h-10 w-10 animate-pulse rounded-full border-2 border-line bg-cream" aria-label="Loading" />
             ) : user ? (
               <div className="relative">
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => setMenuOpen((v) => !v)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-tomato bg-tomato-soft font-heading text-[15px] font-bold text-tomato"
+                  className="h-10 min-h-10 w-10 rounded-full border-2 border-tomato bg-tomato-soft p-0 font-heading text-[15px] font-bold text-tomato hover:bg-tomato-soft"
                   aria-label={`Account: ${displayName}`}
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
                   title={displayName}
                 >
                   {initial}
-                </button>
+                </Button>
                 {menuOpen ? (
                   <div className="absolute right-0 top-12 z-50 w-56 rounded-[8px] border-2 border-line-dark bg-paper p-2 shadow-[4px_6px_0_rgba(43,33,24,0.12)]" role="menu">
                     <p className="px-3 py-2 text-[13px] text-ink-muted">
@@ -167,25 +159,44 @@ export function Layout() {
                     {profile?.is_blocked ? (
                       <p className="px-3 pb-2 text-[12px] font-semibold text-danger">This account is blocked.</p>
                     ) : null}
-                    <button
-                      type="button"
+                    <NavLink
+                      to="/notifications"
                       role="menuitem"
-                      className="block w-full rounded-[4px] px-3 py-2 text-left text-[14px] font-semibold text-ink hover:bg-cream"
+                      className="block rounded-md px-3 py-2 text-[14px] font-semibold text-ink no-underline hover:bg-cream"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Notifications
+                    </NavLink>
+                    {profile?.role === 'admin' ? (
+                      <NavLink
+                        to="/admin"
+                        role="menuitem"
+                        className="block rounded-md px-3 py-2 text-[14px] font-semibold text-ink no-underline hover:bg-cream"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        Admin
+                      </NavLink>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      role="menuitem"
+                      className="flex w-full justify-start rounded-md px-3 py-2 text-left text-[14px] font-semibold text-ink hover:bg-cream"
                       onClick={async () => { setMenuOpen(false); await signOut(); }}
                     >
                       Sign out
-                    </button>
+                    </Button>
                   </div>
                 ) : null}
               </div>
             ) : configured ? (
-              <button
+              <Button
                 type="button"
                 onClick={handleSignIn}
-                className="inline-flex min-h-[40px] items-center rounded-[6px] border-2 border-tomato bg-tomato px-3.5 py-2 text-[14px] font-semibold text-white hover:bg-tomato-dark"
+                className="min-h-10 px-3.5 py-2 text-[14px]"
               >
                 Sign in
-              </button>
+              </Button>
             ) : (
               <div className="inline-flex h-10 w-10 items-center justify-center rounded-full border-2 border-line-dark bg-cream-deep font-heading text-[15px] font-bold text-ink" title="Connect Supabase to enable sign-in">
                 G
@@ -203,8 +214,8 @@ export function Layout() {
         ) : null}
 
         {/* Desktop nav */}
-        <nav className="mx-auto hidden max-w-5xl px-4 sm:block sm:px-6" aria-label="Main">
-          <ul className="flex gap-1">
+        <nav className="mx-auto hidden max-w-5xl px-4 pb-3 sm:block sm:px-6" aria-label="Main">
+          <ul className="flex flex-wrap items-center gap-1.5">
             {navItems.map((item) => (
               <li key={item.to}>
                 <NavLink
@@ -212,10 +223,10 @@ export function Layout() {
                   end={item.to === '/'}
                   className={({ isActive }) =>
                     [
-                      'inline-flex items-center gap-2 border-b-[3px] px-4 py-2.5 text-[15px] font-semibold no-underline transition-colors',
+                      'inline-flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-[15px] font-semibold no-underline transition-colors',
                       isActive
-                        ? 'border-tomato text-tomato'
-                        : 'border-transparent text-ink-muted hover:text-ink',
+                        ? 'border-tomato bg-tomato-soft text-tomato'
+                        : 'border-transparent text-ink-muted hover:border-line hover:bg-cream hover:text-ink',
                     ].join(' ')
                   }
                 >
@@ -224,14 +235,30 @@ export function Layout() {
                 </NavLink>
               </li>
             ))}
+            <li>
+              <NavLink
+                to="/notifications"
+                className={({ isActive }) =>
+                  [
+                    'inline-flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-[15px] font-semibold no-underline transition-colors',
+                    isActive
+                      ? 'border-tomato bg-tomato-soft text-tomato'
+                      : 'border-transparent text-ink-muted hover:border-line hover:bg-cream hover:text-ink',
+                  ].join(' ')
+                }
+              >
+                <BellIcon />
+                Notifications
+              </NavLink>
+            </li>
             {profile?.role === 'admin' ? (
               <li>
                 <NavLink
                   to="/admin"
                   className={({ isActive }) =>
                     [
-                      'inline-flex items-center gap-2 border-b-[3px] px-4 py-2.5 text-[15px] font-semibold no-underline transition-colors',
-                      isActive ? 'border-tomato text-tomato' : 'border-transparent text-ink-muted hover:text-ink',
+                      'inline-flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-[15px] font-semibold no-underline transition-colors',
+                      isActive ? 'border-tomato bg-tomato-soft text-tomato' : 'border-transparent text-ink-muted hover:border-line hover:bg-cream hover:text-ink',
                     ].join(' ')
                   }
                 >
@@ -243,7 +270,7 @@ export function Layout() {
         </nav>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-5xl px-4 py-6 pb-28 sm:px-6 sm:py-8 sm:pb-10">
+      <main id="main" className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-8 sm:pb-10">
         {profile?.is_blocked ? (
           <div className="mx-auto max-w-2xl rounded-[8px] border-2 border-danger/50 bg-danger-soft px-6 py-12 text-center" role="alert">
             <p className="font-heading text-[28px] font-extrabold text-danger">Account blocked</p>
@@ -256,7 +283,7 @@ export function Layout() {
         )}
       </main>
 
-      <footer className="border-t-2 border-line bg-paper px-4 py-6 pb-24 text-[13px] text-ink-muted sm:pb-6">
+      <footer className="relative z-10 border-t-2 border-line bg-paper px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] text-[13px] text-ink-muted sm:pb-6">
         <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
           <p>
             <span className="font-semibold text-ink">{SITE.name}</span> — not affiliated with any brand.
@@ -269,7 +296,7 @@ export function Layout() {
             <NavLink to="/terms" className="text-ink-muted hover:text-ink">Terms</NavLink>
             <NavLink to="/contact" className="text-ink-muted hover:text-ink">Contact</NavLink>
             {!user && configured && !loading ? (
-              <button type="button" onClick={handleSignIn} className="text-ink-muted underline hover:text-ink">Sign in</button>
+              <Button type="button" variant="ghost" onClick={handleSignIn} className="min-h-0 px-0 py-0 text-[13px] font-normal text-ink-muted underline hover:bg-transparent hover:text-ink">Sign in</Button>
             ) : null}
           </nav>
         </div>
@@ -303,7 +330,7 @@ export function Layout() {
                     >
                       <item.icon />
                     </span>
-                    <span>{item.label}</span>
+                    <span className="text-center leading-tight">{item.label}</span>
                   </>
                 )}
               </NavLink>

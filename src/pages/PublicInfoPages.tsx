@@ -33,8 +33,8 @@ export function HowItWorksPage() {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Link className="app-button-base app-button-primary px-5 py-3 no-underline" to="/">Browse coupons</Link>
-        <Link className="app-button-base app-button-secondary px-5 py-3 no-underline" to="/share">Share a coupon</Link>
+        <Link className="app-button-base app-button-primary px-6 no-underline" to="/">Browse coupons</Link>
+        <Link className="app-button-base app-button-secondary px-6 no-underline" to="/share">Share a coupon</Link>
       </div>
     </article>
   );

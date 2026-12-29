@@ -277,7 +277,7 @@ export function CouponDetailsPage() {
               ) : (
                 <div className="mt-4"><Button onClick={() => void completeUnlock('coins')} disabled={unlocking || (profile?.coin_balance ?? 0) < COINS.PREMIUM_UNLOCK_COST}>Pay {COINS.PREMIUM_UNLOCK_COST} coins</Button></div>
               )}
-              <button type="button" onClick={() => void cancelUnlock()} className="mt-3 text-[14px] font-semibold text-tomato underline">{isCommon ? 'Cancel' : 'Cancel reservation'}</button>
+              <Button type="button" variant="ghost" onClick={() => void cancelUnlock()} className="mt-3 text-[14px] font-semibold text-tomato underline">{isCommon ? 'Cancel' : 'Cancel reservation'}</Button>
             </section>
           ) : (
             <div className="flex flex-col gap-3 border-t border-dashed border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
