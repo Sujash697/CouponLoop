@@ -701,76 +701,104 @@ export function AdminPage() {
           <p className="mt-4 text-[14px] text-ink-muted">Loading coupons…</p>
         ) : allCoupons.length === 0 ? (
           <p className="mt-4 text-[14px] text-ink-muted">No coupons match these filters.</p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {allCoupons.map((c) => {
-              const revealed = revealedCodes[c.id];
-              return (
-                <article key={c.id} className="rounded-[6px] border border-line bg-cream p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-heading text-[18px] font-bold text-ink">{c.brand} · <span className="text-tomato">{c.discount_text}</span></p>
-                      <p className="mt-1 text-[13px] text-ink-muted">
-                        {c.category} · Sharer: {c.sharer_name ?? 'Unknown'} · Expires: {formatDate(c.expires_on, c.has_no_expiry)}
-                      </p>
-                      <p className="mt-1 text-[13px] text-ink-muted">
-                        Where to use: {c.where_to_use || 'Not provided'} · Unlocks: {c.unlock_count} · Created: {new Date(c.created_at).toLocaleDateString('en-IN')}
-                      </p>
-                      {c.rejection_reason ? (
-                        <p className="mt-1 text-[13px] text-danger">Rejection reason: {c.rejection_reason}</p>
-                      ) : null}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em]">
-                      <span className="rounded-full border border-line-dark bg-paper px-2.5 py-1 text-ink">{c.status}</span>
-                      <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-ink-muted">{c.coupon_kind}</span>
-                      <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-ink-muted">{c.tier}</span>
-                    </div>
-                  </div>
+        ) : (() => {
+          const closedStatuses = new Set(['closed', 'removed', 'expired', 'rejected']);
+          const liveList = allCoupons.filter((c) => !closedStatuses.has(c.status));
+          const closedList = allCoupons.filter((c) => closedStatuses.has(c.status));
 
-                  {revealed ? (
-                    <div className="mt-3 space-y-2 rounded-[6px] border border-marigold bg-marigold-soft p-3">
-                      <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#5a3e00]">Revealed code (logged)</p>
-                      <CopyValue label="Coupon code" value={revealed.code} mono />
-                      {revealed.pin?.trim() ? <CopyValue label="PIN" value={revealed.pin.trim()} mono /> : null}
-                      {revealed.redeem_link?.trim() ? <CopyValue label="Redemption link" value={revealed.redeem_link.trim()} fullText={revealed.redeem_link.trim()} shorten /> : null}
-                    </div>
-                  ) : null}
-
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <Button type="button" variant="secondary" disabled={busy === c.id} onClick={() => void openHistory(c)}>History</Button>
-                    <Button type="button" variant="secondary" disabled={busy === c.id} onClick={() => openEditDetails(c)}>Edit details</Button>
-                    <Button type="button" variant="secondary" disabled={busy === c.id} onClick={() => void revealCode(c)}>
-                      {revealed ? 'Hide code' : 'Show code'}
-                    </Button>
-                    {c.status !== 'removed' && c.status !== 'closed' ? (
-                      <Button
-                        type="button"
-                        variant="danger"
-                        disabled={busy === c.id}
-                        onClick={() => void markRemoved(c)}
-                      >
-                        Mark removed
-                      </Button>
-                    ) : c.status === 'removed' ? (
-                      <Button
-                        type="button"
-                        variant="success"
-                        disabled={busy === c.id || c.has_been_unlocked}
-                        title={c.has_been_unlocked ? 'Cannot restore: coupon was already unlocked' : 'Restore coupon to approved'}
-                        onClick={() => void restoreCoupon(c)}
-                      >
-                        Restore
-                      </Button>
+          const renderCard = (c: AllCouponRow) => {
+            const revealed = revealedCodes[c.id];
+            return (
+              <article key={c.id} className="rounded-[6px] border border-line bg-cream p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-heading text-[18px] font-bold text-ink">{c.brand} · <span className="text-tomato">{c.discount_text}</span></p>
+                    <p className="mt-1 text-[13px] text-ink-muted">
+                      {c.category} · Sharer: {c.sharer_name ?? 'Unknown'} · Expires: {formatDate(c.expires_on, c.has_no_expiry)}
+                    </p>
+                    <p className="mt-1 text-[13px] text-ink-muted">
+                      Where to use: {c.where_to_use || 'Not provided'} · Unlocks: {c.unlock_count} · Created: {new Date(c.created_at).toLocaleDateString('en-IN')}
+                    </p>
+                    {c.rejection_reason ? (
+                      <p className="mt-1 text-[13px] text-danger">Rejection reason: {c.rejection_reason}</p>
                     ) : null}
                   </div>
-                  {c.status === 'removed' && c.has_been_unlocked ? (
-                    <p className="mt-2 text-[12px] text-ink-muted">Restore disabled because this coupon has already been unlocked.</p>
+                  <div className="flex flex-wrap gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em]">
+                    <span className="rounded-full border border-line-dark bg-paper px-2.5 py-1 text-ink">{c.status}</span>
+                    <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-ink-muted">{c.coupon_kind}</span>
+                    <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-ink-muted">{c.tier}</span>
+                  </div>
+                </div>
+
+                {revealed ? (
+                  <div className="mt-3 space-y-2 rounded-[6px] border border-marigold bg-marigold-soft p-3">
+                    <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#5a3e00]">Revealed code (logged)</p>
+                    <CopyValue label="Coupon code" value={revealed.code} mono />
+                    {revealed.pin?.trim() ? <CopyValue label="PIN" value={revealed.pin.trim()} mono /> : null}
+                    {revealed.redeem_link?.trim() ? <CopyValue label="Redemption link" value={revealed.redeem_link.trim()} fullText={revealed.redeem_link.trim()} shorten /> : null}
+                  </div>
+                ) : null}
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button type="button" variant="secondary" disabled={busy === c.id} onClick={() => void openHistory(c)}>History</Button>
+                  <Button type="button" variant="secondary" disabled={busy === c.id} onClick={() => openEditDetails(c)}>Edit details</Button>
+                  <Button type="button" variant="secondary" disabled={busy === c.id} onClick={() => void revealCode(c)}>
+                    {revealed ? 'Hide code' : 'Show code'}
+                  </Button>
+                  {c.status !== 'removed' && c.status !== 'closed' ? (
+                    <Button
+                      type="button"
+                      variant="danger"
+                      disabled={busy === c.id}
+                      onClick={() => void markRemoved(c)}
+                    >
+                      Mark removed
+                    </Button>
+                  ) : c.status === 'removed' ? (
+                    <Button
+                      type="button"
+                      variant="success"
+                      disabled={busy === c.id || c.has_been_unlocked}
+                      title={c.has_been_unlocked ? 'Cannot restore: coupon was already unlocked' : 'Restore coupon to approved'}
+                      onClick={() => void restoreCoupon(c)}
+                    >
+                      Restore
+                    </Button>
                   ) : null}
-                </article>
-              );
-            })}
-          </div>
-        )}
+                </div>
+                {c.status === 'removed' && c.has_been_unlocked ? (
+                  <p className="mt-2 text-[12px] text-ink-muted">Restore disabled because this coupon has already been unlocked.</p>
+                ) : null}
+              </article>
+            );
+          };
+
+          return (
+            <div className="mt-5 space-y-6">
+              <div>
+                <h3 className="font-heading text-[16px] font-bold uppercase tracking-[0.06em] text-success">
+                  Live ({liveList.length})
+                </h3>
+                {liveList.length === 0 ? (
+                  <p className="mt-2 text-[14px] text-ink-muted">No live coupons match these filters.</p>
+                ) : (
+                  <div className="mt-3 space-y-3">{liveList.map(renderCard)}</div>
+                )}
+              </div>
+
+              <div className="border-t-2 border-dashed border-line pt-5">
+                <h3 className="font-heading text-[16px] font-bold uppercase tracking-[0.06em] text-ink-muted">
+                  Closed ({closedList.length})
+                </h3>
+                {closedList.length === 0 ? (
+                  <p className="mt-2 text-[14px] text-ink-muted">No closed coupons match these filters.</p>
+                ) : (
+                  <div className="mt-3 space-y-3">{closedList.map(renderCard)}</div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
       </section>
       ) : null}
 
