@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { CouponTicket } from '../components/CouponTicket';
+import { CustomSelect } from '../components/CustomSelect';
 import { CATEGORIES, SITE } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import type { Coupon } from '../lib/types';
@@ -39,6 +40,7 @@ export function HomePage() {
   const [liveCoupons, setLiveCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [coinSpins, setCoinSpins] = useState(0);
 
   const loadCoupons = async (silent = false) => {
     if (!navigator.onLine) {
@@ -128,12 +130,19 @@ export function HomePage() {
   return (
     <div className="space-y-6">
       <section className="relative overflow-hidden rounded-[20px] border-2 border-line bg-paper px-5 py-7 sm:px-8 sm:py-10">
-        <div
-          className="coin-float pointer-events-none absolute right-4 top-4 flex h-16 w-16 select-none items-center justify-center rounded-full border-[3px] border-[#d99a1b] bg-marigold font-heading font-extrabold text-ink shadow-[0_5px_0_rgba(42,27,20,0.12)] sm:right-8 sm:top-8 sm:h-28 sm:w-28 sm:border-4"
-          aria-hidden="true"
+        <button
+          type="button"
+          key={coinSpins}
+          onClick={() => setCoinSpins((n) => n + 1)}
+          title="Tap to flip!"
+          aria-label="Flip coin"
+          className={[
+            'coin-float coin-interactive absolute right-4 top-4 flex h-16 w-16 select-none items-center justify-center rounded-full border-[3px] border-[#d99a1b] bg-marigold font-heading font-extrabold text-ink shadow-[0_5px_0_rgba(42,27,20,0.12)] sm:right-8 sm:top-8 sm:h-28 sm:w-28 sm:border-4',
+            coinSpins > 0 ? 'coin-flip-burst' : '',
+          ].join(' ')}
         >
           <span className="flex h-[78%] w-[78%] items-center justify-center rounded-full border-2 border-dashed border-[#d99a1b] text-[26px] leading-none sm:text-[46px]">₹</span>
-        </div>
+        </button>
 
         <div className="relative pr-14 sm:pr-32">
           <p className="font-heading text-[13px] font-extrabold uppercase tracking-[0.16em] text-tomato">
@@ -182,7 +191,7 @@ export function HomePage() {
           </div>
           <ol className="mt-3 flex flex-wrap gap-2.5 text-[14px] font-semibold text-ink sm:gap-3 sm:text-[15px]">
             {(['Share', 'Unlock', 'Report and earn coins'] as const).map((step, index) => (
-              <li key={step} className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3.5 py-2">
+              <li key={step} className="how-step-pill inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3.5 py-2">
                 <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-marigold font-heading text-[13px] font-extrabold text-ink" aria-hidden="true">{index + 1}</span>
                 <span>{step}</span>
               </li>
@@ -206,15 +215,17 @@ export function HomePage() {
           </div>
           <div className="sm:w-52">
             <label htmlFor="category" className="mb-1.5 block text-[13px] font-semibold text-ink">Category</label>
-            <select
+            <CustomSelect
               id="category"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-[6px] border-2 border-line bg-paper px-3.5 py-3 text-[15px] text-ink"
-            >
-              <option value="all">All categories</option>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+              onChange={setCategory}
+              ariaLabel="Category"
+              triggerClassName="bg-paper py-3 text-[15px] rounded-[6px]"
+              options={[
+                { value: 'all', label: 'All categories' },
+                ...CATEGORIES.map((c) => ({ value: c, label: c })),
+              ]}
+            />
           </div>
         </div>
 

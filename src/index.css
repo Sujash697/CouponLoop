@@ -457,14 +457,31 @@ ol {
   }
 }
 
-/* Step 5: Coupon ticket cards (lift on hover, staggered entrance on load) */
+/* Step 5: Coupon ticket cards (3D tilt, glossy sheen, staggered entrance on load) */
 .coupon-ticket-card {
+  --rx: 0deg;
+  --ry: 0deg;
+  --sx: 50%;
+  --sy: 50%;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+}
+.coupon-ticket-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(240px circle at var(--sx) var(--sy), rgba(255, 255, 255, 0.32), transparent 62%);
+  transition: opacity 220ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .coupon-ticket-card:hover {
-    transform: translateY(-10px) rotate(-1.4deg);
-    box-shadow: 0 24px 38px -16px rgba(42, 27, 20, 0.24);
+    transform: perspective(900px) translateY(-10px) rotateX(var(--rx)) rotateY(var(--ry)) scale(1.015);
+    box-shadow: 0 26px 42px -16px rgba(42, 27, 20, 0.26);
+  }
+  .coupon-ticket-card:hover::after {
+    opacity: 1;
   }
 }
 @keyframes coupon-ticket-in {
@@ -544,5 +561,405 @@ ol {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Custom dropdown popup animation */
+@keyframes custom-select-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.custom-select-menu {
+  animation: custom-select-in 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.custom-select-trigger:focus-visible {
+  outline: 3px solid var(--color-marigold);
+  outline-offset: 2px;
+}
+
+/* Seasonal live background atmosphere (time + hemisphere/region aware) */
+.seasonal-atmosphere {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.seasonal-tint {
+  position: absolute;
+  inset: 0;
+}
+
+.season-mood-night .seasonal-tint {
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(59, 77, 118, 0.13), transparent 72%),
+    radial-gradient(90% 45% at 100% 100%, rgba(42, 54, 88, 0.08), transparent 70%);
+}
+
+.season-mood-dawn .seasonal-tint,
+.season-mood-dusk .seasonal-tint {
+  background:
+    radial-gradient(110% 55% at 50% 0%, rgba(242, 177, 52, 0.14), transparent 70%),
+    radial-gradient(80% 40% at 10% 10%, rgba(200, 55, 45, 0.06), transparent 65%);
+}
+
+.season-mood-day.season-summer .seasonal-tint {
+  background: radial-gradient(90% 45% at 85% 0%, rgba(242, 177, 52, 0.12), transparent 68%);
+}
+
+.season-mood-day.season-monsoon .seasonal-tint {
+  background: radial-gradient(120% 50% at 50% 0%, rgba(74, 107, 128, 0.11), transparent 72%);
+}
+
+.seasonal-stars {
+  position: absolute;
+  inset: 0;
+}
+
+.seasonal-star {
+  position: absolute;
+  border-radius: 999px;
+  background: #d9a441;
+  box-shadow: 0 0 6px rgba(242, 177, 52, 0.7);
+  animation-name: season-star-twinkle;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes season-star-twinkle {
+  0%, 100% {
+    opacity: 0.18;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.25);
+  }
+}
+
+.seasonal-particles {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(var(--wind-x, 0px), var(--wind-y, 0px), 0);
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.seasonal-bursts {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.seasonal-burst {
+  position: fixed;
+  pointer-events: none;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  animation: season-burst-out 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.season-winter .seasonal-burst {
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #c8d9ea 60%, #8fb0cf 100%);
+  box-shadow: 0 0 8px rgba(154, 180, 206, 0.75);
+}
+.season-spring .seasonal-burst {
+  border-radius: 75% 15% 75% 15%;
+  background: linear-gradient(135deg, #f9d5d3, #e69d99);
+}
+.season-autumn .seasonal-burst {
+  border-radius: 70% 10% 70% 10%;
+  background: linear-gradient(135deg, #f2b134, #c85a32);
+}
+.season-summer .seasonal-burst {
+  background: radial-gradient(circle, #fff3c4 0%, #f2b134 65%, transparent 100%);
+  box-shadow: 0 0 8px rgba(242, 177, 52, 0.75);
+}
+.season-monsoon .seasonal-burst {
+  background: radial-gradient(circle, #ffffff 0%, rgba(72, 118, 148, 0.75) 80%);
+}
+
+@keyframes season-burst-out {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -24px))) rotate(var(--rot, 180deg)) scale(0.25);
+  }
+}
+
+/* Scroll progress strip */
+.scroll-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--color-marigold), var(--color-tomato));
+  z-index: 120;
+  pointer-events: none;
+  transition: transform 80ms linear;
+}
+
+/* Smooth page enter transition on route change */
+@keyframes page-enter-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.page-enter {
+  animation: page-enter-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Logo badge spin on hover */
+.logo-badge-spin {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.group:hover .logo-badge-spin {
+  transform: rotate(360deg) scale(1.08);
+}
+
+/* Notification bell gentle ring on hover */
+@keyframes bell-swing {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(14deg); }
+  40% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-5deg); }
+}
+.bell-hover:hover svg {
+  transform-origin: top center;
+  animation: bell-swing 620ms ease-in-out;
+}
+
+/* Header coin pill bounce */
+.coin-pill-interactive {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+.coin-pill-interactive:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 5px 0 rgba(42, 27, 20, 0.14);
+}
+
+/* Interactive hero coin */
+.coin-interactive {
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+}
+.coin-interactive:hover {
+  filter: brightness(1.05);
+  box-shadow: 0 10px 0 rgba(42, 27, 20, 0.14);
+}
+@keyframes coin-flip-spin {
+  0% { transform: translateY(0) rotateY(0deg) scale(1); }
+  45% { transform: translateY(-24px) rotateY(360deg) scale(1.14); }
+  100% { transform: translateY(0) rotateY(720deg) scale(1); }
+}
+.coin-flip-burst {
+  animation: coin-flip-spin 720ms cubic-bezier(0.22, 1, 0.36, 1), coupon-coin-float 3.6s ease-in-out 720ms infinite;
+}
+
+/* How-it-works step pills hover lift */
+.how-step-pill {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
+}
+.how-step-pill:hover {
+  transform: translateY(-4px) rotate(-1deg);
+  border-color: var(--color-marigold);
+  box-shadow: 0 5px 0 rgba(242, 177, 52, 0.35);
+}
+
+/* Stamp settle animation */
+@keyframes stamp-slam {
+  0% {
+    opacity: 0;
+    transform: rotate(-18deg) scale(1.65);
+  }
+  70% {
+    opacity: 1;
+    transform: rotate(-4deg) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-6deg) scale(1);
+  }
+}
+.stamp-pop {
+  animation: stamp-slam 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Modal pop-in */
+@keyframes modal-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+dialog[open] {
+  animation: modal-pop-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+dialog[open]::backdrop {
+  animation: modal-backdrop-in 180ms ease both;
+}
+@keyframes modal-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* FAQ & card subtle lift */
+details {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease;
+}
+details:hover {
+  border-color: var(--color-line-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px -10px rgba(42, 27, 20, 0.25);
+}
+
+/* Button glossy hover sweep */
+@layer components {
+  .app-button-primary,
+  .app-button-success {
+    position: relative;
+    overflow: hidden;
+  }
+  .app-button-primary::after,
+  .app-button-success::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.24) 50%, transparent 80%);
+    transform: translateX(-110%);
+    transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .app-button-primary:hover:not(:disabled)::after,
+  .app-button-success:hover:not(:disabled)::after {
+    transform: translateX(110%);
+  }
+}
+
+.seasonal-particle {
+  position: absolute;
+  top: -24px;
+  will-change: transform, opacity;
+  animation-name: season-fall;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+
+/* Winter snowflakes (visible soft icy blue-white on cream) */
+.season-winter .seasonal-particle {
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #c8d9ea 60%, #9ab4ce 100%);
+  box-shadow: 0 0 5px rgba(154, 180, 206, 0.55);
+}
+.season-winter .seasonal-particle.variant-1 {
+  background: radial-gradient(circle, #ffffff 0%, #b7cde2 75%, transparent 100%);
+}
+.season-winter .seasonal-particle.variant-2 {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, #a5bed6 70%);
+}
+
+/* Spring blossom petals */
+.season-spring .seasonal-particle {
+  border-radius: 75% 15% 75% 15%;
+  background: linear-gradient(135deg, #f9d5d3, #e69d99);
+}
+.season-spring .seasonal-particle.variant-1 {
+  background: linear-gradient(135deg, #fff5eb, #f3bfc0);
+}
+.season-spring .seasonal-particle.variant-2 {
+  background: linear-gradient(135deg, #f7d9c4, #e9a8a6);
+}
+
+/* Autumn leaves */
+.season-autumn .seasonal-particle {
+  border-radius: 70% 10% 70% 10%;
+  background: linear-gradient(135deg, #f2b134, #c85a32);
+}
+.season-autumn .seasonal-particle.variant-1 {
+  background: linear-gradient(135deg, #e07a3d, #a63d24);
+}
+.season-autumn .seasonal-particle.variant-2 {
+  background: linear-gradient(135deg, #d98e04, #9c5a18);
+}
+
+/* Summer golden sparkles */
+.season-summer .seasonal-particle {
+  border-radius: 999px;
+  background: radial-gradient(circle, #fff3c4 0%, #f2b134 65%, transparent 100%);
+  animation-name: season-float-up;
+  top: auto;
+  bottom: -20px;
+}
+
+/* Monsoon diagonal rain */
+.season-monsoon .seasonal-particle {
+  border-radius: 999px;
+  background: linear-gradient(to bottom, transparent, rgba(72, 118, 148, 0.65));
+  animation-name: season-rain;
+}
+
+@keyframes season-fall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(var(--drift, 24px), 52vh, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift, 24px) * -0.4), 108vh, 0) rotate(360deg);
+  }
+}
+
+@keyframes season-float-up {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  55% {
+    transform: translate3d(var(--drift, 20px), -55vh, 0) scale(1.1);
+  }
+  100% {
+    transform: translate3d(calc(var(--drift, 20px) * -0.5), -108vh, 0) scale(0.8);
+    opacity: 0;
+  }
+}
+
+@keyframes season-rain {
+  0% {
+    transform: translate3d(0, -20px, 0) rotate(14deg);
+  }
+  100% {
+    transform: translate3d(-120px, 110vh, 0) rotate(14deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-atmosphere {
+    display: none;
   }
 }

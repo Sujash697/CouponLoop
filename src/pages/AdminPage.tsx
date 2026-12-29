@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../components/Button';
+import { CustomSelect } from '../components/CustomSelect';
 import { Modal } from '../components/Modal';
 import { CATEGORIES } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
@@ -659,42 +660,42 @@ export function AdminPage() {
             aria-label="Search all coupons"
             className="rounded-[6px] border-2 border-line bg-cream px-3 py-2 text-[14px] sm:col-span-2 lg:col-span-1"
           />
-          <select
+          <CustomSelect
             value={allStatus}
-            onChange={(e) => setAllStatus(e.target.value)}
-            aria-label="Filter by status"
-            className="rounded-[6px] border-2 border-line bg-cream px-3 py-2 text-[14px]"
-          >
-            <option value="all">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="approved">Approved</option>
-            <option value="reserved">Reserved</option>
-            <option value="unlocked">Unlocked</option>
-            <option value="closed">Closed</option>
-            <option value="expired">Expired</option>
-            <option value="rejected">Rejected</option>
-            <option value="removed">Removed</option>
-          </select>
-          <select
+            onChange={setAllStatus}
+            ariaLabel="Filter by status"
+            options={[
+              { value: 'all', label: 'All statuses' },
+              { value: 'pending', label: 'Pending' },
+              { value: 'approved', label: 'Approved' },
+              { value: 'reserved', label: 'Reserved' },
+              { value: 'unlocked', label: 'Unlocked' },
+              { value: 'closed', label: 'Closed' },
+              { value: 'expired', label: 'Expired' },
+              { value: 'rejected', label: 'Rejected' },
+              { value: 'removed', label: 'Removed' },
+            ]}
+          />
+          <CustomSelect
             value={allKind}
-            onChange={(e) => setAllKind(e.target.value)}
-            aria-label="Filter by kind"
-            className="rounded-[6px] border-2 border-line bg-cream px-3 py-2 text-[14px]"
-          >
-            <option value="all">All kinds</option>
-            <option value="protected">Protected</option>
-            <option value="common">Common</option>
-          </select>
-          <select
+            onChange={setAllKind}
+            ariaLabel="Filter by kind"
+            options={[
+              { value: 'all', label: 'All kinds' },
+              { value: 'protected', label: 'Protected' },
+              { value: 'common', label: 'Common' },
+            ]}
+          />
+          <CustomSelect
             value={allTier}
-            onChange={(e) => setAllTier(e.target.value)}
-            aria-label="Filter by tier"
-            className="rounded-[6px] border-2 border-line bg-cream px-3 py-2 text-[14px]"
-          >
-            <option value="all">All tiers</option>
-            <option value="normal">Normal</option>
-            <option value="premium">Premium</option>
-          </select>
+            onChange={setAllTier}
+            ariaLabel="Filter by tier"
+            options={[
+              { value: 'all', label: 'All tiers' },
+              { value: 'normal', label: 'Normal' },
+              { value: 'premium', label: 'Premium' },
+            ]}
+          />
         </div>
 
         {allCouponsLoading ? (
@@ -851,9 +852,9 @@ export function AdminPage() {
       ) : (
         <div className="space-y-4">
           {items.map((coupon) => (
-            <article key={coupon.id} className="overflow-hidden rounded-[8px] border-2 border-line-dark bg-paper">
+            <article key={coupon.id} className="rounded-[8px] border-2 border-line-dark bg-paper">
               {/* Summary */}
-              <section className="border-b border-line bg-cream-deep px-5 py-4 sm:px-6">
+              <section className="rounded-t-[6px] border-b border-line bg-cream-deep px-5 py-4 sm:px-6">
                 <p className="font-heading text-[12px] font-bold uppercase tracking-[0.12em] text-ink-muted">
                   {coupon.category} · submitted by {coupon.sharer_name ?? 'Unknown'}
                 </p>
@@ -907,32 +908,34 @@ export function AdminPage() {
                     <div className="mt-3 grid gap-4 sm:grid-cols-2">
                       <div>
                         <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor={`kind-${coupon.id}`}>Listing kind</label>
-                        <select
+                        <CustomSelect
                           id={`kind-${coupon.id}`}
                           value={couponKind[coupon.id] ?? 'protected'}
-                          onChange={(e) => {
-                            const nextKind = e.target.value as 'protected' | 'common';
+                          onChange={(value) => {
+                            const nextKind = value as 'protected' | 'common';
                             setCouponKind((current) => ({ ...current, [coupon.id]: nextKind }));
                             if (nextKind === 'common') setTier((current) => ({ ...current, [coupon.id]: 'normal' }));
                           }}
-                          className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2.5 text-[14px]"
-                        >
-                          <option value="protected">Protected (one receiver; 2-minute reservation)</option>
-                          <option value="common">Common (public/multi-use codes; many receivers; no coins awarded to sharer)</option>
-                        </select>
+                          ariaLabel="Listing kind"
+                          options={[
+                            { value: 'protected', label: 'Protected (one receiver; 2-minute reservation)' },
+                            { value: 'common', label: 'Common (public/multi-use; no sharer coins)' },
+                          ]}
+                        />
                       </div>
                       <div>
                         <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor={`tier-${coupon.id}`}>Protected tier</label>
-                        <select
+                        <CustomSelect
                           id={`tier-${coupon.id}`}
                           value={couponKind[coupon.id] === 'common' ? 'normal' : tier[coupon.id] ?? 'normal'}
-                          onChange={(e) => setTier((current) => ({ ...current, [coupon.id]: e.target.value as 'normal' | 'premium' }))}
+                          onChange={(value) => setTier((current) => ({ ...current, [coupon.id]: value as 'normal' | 'premium' }))}
                           disabled={couponKind[coupon.id] === 'common'}
-                          className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2.5 text-[14px] disabled:opacity-60"
-                        >
-                          <option value="normal">Normal (5 coins or ad)</option>
-                          <option value="premium">Premium (50 coins, no ad)</option>
-                        </select>
+                          ariaLabel="Protected tier"
+                          options={[
+                            { value: 'normal', label: 'Normal (5 coins or ad)' },
+                            { value: 'premium', label: 'Premium (50 coins, no ad)' },
+                          ]}
+                        />
                       </div>
                       <div>
                         <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor={`reason-${coupon.id}`}>Rejection reason (required to reject)</label>
@@ -1014,9 +1017,13 @@ export function AdminPage() {
             </div>
             <div>
               <label htmlFor="edit-category" className="mb-1 block text-[12px] font-semibold text-ink">Category</label>
-              <select id="edit-category" value={editForm.category} onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2">
-                {CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
-              </select>
+              <CustomSelect
+                id="edit-category"
+                value={editForm.category}
+                onChange={(value) => setEditForm((f) => ({ ...f, category: value }))}
+                ariaLabel="Category"
+                options={CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+              />
             </div>
           </div>
           <div>
@@ -1036,24 +1043,36 @@ export function AdminPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="edit-source" className="mb-1 block text-[12px] font-semibold text-ink">Source</label>
-              <select id="edit-source" value={editForm.source} onChange={(e) => setEditForm((f) => ({ ...f, source: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2">
-                <option value="">Not specified</option>
-                <option value="Google Pay">Google Pay</option>
-                <option value="PhonePe">PhonePe</option>
-                <option value="Paytm">Paytm</option>
-                <option value="Amazon">Amazon</option>
-                <option value="Brand/Store">Brand/Store</option>
-                <option value="Other">Other</option>
-              </select>
+              <CustomSelect
+                id="edit-source"
+                value={editForm.source}
+                onChange={(value) => setEditForm((f) => ({ ...f, source: value }))}
+                ariaLabel="Source"
+                options={[
+                  { value: '', label: 'Not specified' },
+                  { value: 'Google Pay', label: 'Google Pay' },
+                  { value: 'PhonePe', label: 'PhonePe' },
+                  { value: 'Paytm', label: 'Paytm' },
+                  { value: 'Amazon', label: 'Amazon' },
+                  { value: 'Brand/Store', label: 'Brand/Store' },
+                  { value: 'Other', label: 'Other' },
+                ]}
+              />
             </div>
             <div>
               <label htmlFor="edit-offer-type" className="mb-1 block text-[12px] font-semibold text-ink">Offer type</label>
-              <select id="edit-offer-type" value={editForm.offer_type} onChange={(e) => setEditForm((f) => ({ ...f, offer_type: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2">
-                <option value="">Not specified</option>
-                <option value="Discount">Discount</option>
-                <option value="Fixed price">Fixed price</option>
-                <option value="Free item">Free item</option>
-              </select>
+              <CustomSelect
+                id="edit-offer-type"
+                value={editForm.offer_type}
+                onChange={(value) => setEditForm((f) => ({ ...f, offer_type: value }))}
+                ariaLabel="Offer type"
+                options={[
+                  { value: '', label: 'Not specified' },
+                  { value: 'Discount', label: 'Discount' },
+                  { value: 'Fixed price', label: 'Fixed price' },
+                  { value: 'Free item', label: 'Free item' },
+                ]}
+              />
             </div>
           </div>
           <div>

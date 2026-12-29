@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
+import { CustomSelect } from '../components/CustomSelect';
 import { CATEGORIES, LIMITS } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import { prepareCouponImage } from '../lib/image';
@@ -53,6 +54,20 @@ export function SharePage() {
     }
 
     const data = new FormData(form);
+    const requiredSelectFields = [
+      ['category', 'Choose a category.'],
+      ['source', 'Choose a source.'],
+      ['offerType', 'Choose an offer type.'],
+    ] as const;
+
+    for (const [name, message] of requiredSelectFields) {
+      if (!String(data.get(name) ?? '').trim()) {
+        setError(message);
+        document.getElementById(name)?.focus();
+        return;
+      }
+    }
+
     const file = data.get('screenshot') as File | null;
 
     if (!file || file.size === 0) {
@@ -164,10 +179,16 @@ export function SharePage() {
 
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Category" htmlFor="category" required>
-            <select id="category" name="category" required className={inputClass} defaultValue="">
-              <option value="" disabled>Choose a category</option>
-              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <CustomSelect
+              id="category"
+              name="category"
+              required
+              defaultValue=""
+              placeholder="Choose a category"
+              ariaLabel="Category"
+              triggerClassName="py-3 text-[15px] rounded-[6px]"
+              options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+            />
           </Field>
           <Field label="Expiry date" htmlFor="expiresOn" required={!hasNoExpiry}>
             <input
@@ -199,23 +220,39 @@ export function SharePage() {
 
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Source" htmlFor="source" required>
-            <select id="source" name="source" required className={inputClass} defaultValue="">
-              <option value="" disabled>Choose a source</option>
-              <option value="Google Pay">Google Pay</option>
-              <option value="PhonePe">PhonePe</option>
-              <option value="Paytm">Paytm</option>
-              <option value="Amazon">Amazon</option>
-              <option value="Brand/Store">Brand/Store</option>
-              <option value="Other">Other</option>
-            </select>
+            <CustomSelect
+              id="source"
+              name="source"
+              required
+              defaultValue=""
+              placeholder="Choose a source"
+              ariaLabel="Source"
+              triggerClassName="py-3 text-[15px] rounded-[6px]"
+              options={[
+                { value: 'Google Pay', label: 'Google Pay' },
+                { value: 'PhonePe', label: 'PhonePe' },
+                { value: 'Paytm', label: 'Paytm' },
+                { value: 'Amazon', label: 'Amazon' },
+                { value: 'Brand/Store', label: 'Brand/Store' },
+                { value: 'Other', label: 'Other' },
+              ]}
+            />
           </Field>
           <Field label="Offer type" htmlFor="offerType" required>
-            <select id="offerType" name="offerType" required className={inputClass} defaultValue="">
-              <option value="" disabled>Choose an offer type</option>
-              <option value="Discount">Discount</option>
-              <option value="Fixed price">Fixed price</option>
-              <option value="Free item">Free item</option>
-            </select>
+            <CustomSelect
+              id="offerType"
+              name="offerType"
+              required
+              defaultValue=""
+              placeholder="Choose an offer type"
+              ariaLabel="Offer type"
+              triggerClassName="py-3 text-[15px] rounded-[6px]"
+              options={[
+                { value: 'Discount', label: 'Discount' },
+                { value: 'Fixed price', label: 'Fixed price' },
+                { value: 'Free item', label: 'Free item' },
+              ]}
+            />
           </Field>
         </div>
 

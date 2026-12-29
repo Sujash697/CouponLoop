@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/Button';
+import { CustomSelect } from '../components/CustomSelect';
 import { useAuth } from '../features/auth/useAuth';
 import { prepareCouponImage } from '../lib/image';
 import { supabase } from '../lib/supabase';
@@ -323,13 +324,20 @@ function UnlockedCouponCard({ unlock, onChanged }: { unlock: UnlockedRow; onChan
           {report === 'failed' ? (
             <div>
               <label htmlFor={`reason-${unlock.unlock_id}`} className="mb-1.5 block text-[13px] font-semibold text-ink">Failure reason *</label>
-              <select id={`reason-${unlock.unlock_id}`} value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2.5 text-[14px]">
-                <option value="">Choose a reason</option>
-                <option value="already_used">Already used</option>
-                <option value="expired">Expired</option>
-                <option value="invalid_code">Invalid code</option>
-                <option value="condition_not_met">Condition not met</option>
-              </select>
+              <CustomSelect
+                id={`reason-${unlock.unlock_id}`}
+                value={reason}
+                onChange={setReason}
+                ariaLabel="Failure reason"
+                placeholder="Choose a reason"
+                options={[
+                  { value: '', label: 'Choose a reason', disabled: true },
+                  { value: 'already_used', label: 'Already used' },
+                  { value: 'expired', label: 'Expired' },
+                  { value: 'invalid_code', label: 'Invalid code' },
+                  { value: 'condition_not_met', label: 'Condition not met' },
+                ]}
+              />
             </div>
           ) : null}
 

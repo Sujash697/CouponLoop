@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { COINS } from '../config/site';
 import type { Coupon } from '../lib/types';
@@ -31,11 +32,34 @@ function daysLeft(isoDate: string): number {
 }
 
 export function CouponTicket({ coupon, showStamp = true, to, index = 0 }: CouponTicketProps) {
+  const cardRef = useRef<HTMLAnchorElement>(null);
   const href = to ?? `/coupon/${coupon.id}`;
   const remaining = coupon.hasNoExpiry ? -1 : daysLeft(coupon.expiresOn);
   const isPremium = coupon.tier === 'premium';
   const isCommon = coupon.couponKind === 'common';
   const expiringSoon = !coupon.hasNoExpiry && remaining >= 0 && remaining <= 3;
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLAnchorElement>) => {
+    const el = cardRef.current;
+    if (!el || event.pointerType === 'touch') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = el.getBoundingClientRect();
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+    const ry = (px - 0.5) * 9;
+    const rx = (0.5 - py) * 8;
+    el.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+    el.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+    el.style.setProperty('--sx', `${(px * 100).toFixed(1)}%`);
+    el.style.setProperty('--sy', `${(py * 100).toFixed(1)}%`);
+  };
+
+  const handlePointerLeave = () => {
+    const el = cardRef.current;
+    if (!el) return;
+    el.style.setProperty('--rx', '0deg');
+    el.style.setProperty('--ry', '0deg');
+  };
 
   const typeLabel = isCommon ? 'Common' : isPremium ? 'Premium' : 'Protected';
   const topClasses = isCommon
@@ -56,8 +80,11 @@ export function CouponTicket({ coupon, showStamp = true, to, index = 0 }: Coupon
       aria-label={`${coupon.brand} coupon`}
     >
       <Link
+        ref={cardRef}
         to={href}
-        className="coupon-ticket-card flex h-full flex-col rounded-[20px] border border-[#eadfcd] bg-white text-[#2A1B14] no-underline shadow-[0_10px_26px_-14px_rgba(42,27,20,0.2)] focus-visible:outline-offset-4"
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        className="coupon-ticket-card relative flex h-full flex-col overflow-hidden rounded-[20px] border border-[#eadfcd] bg-white text-[#2A1B14] no-underline shadow-[0_10px_26px_-14px_rgba(42,27,20,0.2)] focus-visible:outline-offset-4"
       >
         {/* Coloured ticket top */}
         <div className={['rounded-t-[19px] px-4 pb-4 pt-4', topClasses].join(' ')}>

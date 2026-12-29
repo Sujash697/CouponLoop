@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { SITE } from '../config/site';
 import { Button } from './Button';
 import { CursorLight } from './CursorLight';
+import { SeasonalAtmosphere } from './SeasonalAtmosphere';
 import { useAuth } from '../features/auth/useAuth';
 import type { InstallPromptEvent } from '../lib/installPrompt';
 
@@ -15,10 +16,26 @@ const navItems = [
 
 export function Layout() {
   const { configured, loading, user, profile, signInWithGoogle, signOut } = useAuth();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signInError, setSignInError] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  useEffect(() => {
+    const updateScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
+    };
+    updateScroll();
+    window.addEventListener('scroll', updateScroll, { passive: true });
+    window.addEventListener('resize', updateScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateScroll);
+      window.removeEventListener('resize', updateScroll);
+    };
+  }, [location.pathname]);
 
   useEffect(() => {
     delete document.documentElement.dataset.theme;
@@ -58,6 +75,12 @@ export function Layout() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-cream text-ink">
+      <div
+        className="scroll-progress-bar"
+        style={{ transform: `scaleX(${scrollProgress})` }}
+        aria-hidden="true"
+      />
+      <SeasonalAtmosphere />
       <CursorLight />
       <a
         href="#main"
@@ -80,8 +103,8 @@ export function Layout() {
 
       <header className="relative z-50 border-b-2 border-line bg-paper">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3 sm:px-6">
-          <NavLink to="/" className="flex min-w-0 items-center gap-2.5 no-underline sm:gap-3">
-            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-tomato bg-tomato-soft font-heading text-[18px] font-extrabold text-tomato sm:h-11 sm:w-11 sm:text-[22px]" aria-hidden="true">
+          <NavLink to="/" className="group flex min-w-0 items-center gap-2.5 no-underline sm:gap-3">
+            <span className="logo-badge-spin inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-tomato bg-tomato-soft font-heading text-[18px] font-extrabold text-tomato sm:h-11 sm:w-11 sm:text-[22px]" aria-hidden="true">
               %
             </span>
             <span className="flex min-w-0 flex-col">
@@ -113,7 +136,7 @@ export function Layout() {
               to="/notifications"
               className={({ isActive }) =>
                 [
-                  'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+                  'bell-hover relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
                   isActive
                     ? 'border-tomato bg-tomato-soft text-tomato'
                     : 'border-line bg-cream text-ink-muted hover:border-line-dark hover:text-ink',
@@ -127,7 +150,8 @@ export function Layout() {
             </NavLink>
 
             <div
-              className="flex items-center gap-2 rounded-full border-2 border-marigold bg-marigold px-2.5 py-1 text-ink sm:px-3 sm:py-1.5"
+              key={coins}
+              className="coin-pill-interactive coin-pop flex items-center gap-2 rounded-full border-2 border-marigold bg-marigold px-2.5 py-1 text-ink sm:px-3 sm:py-1.5"
               aria-label={`Coin balance: ${coins} coins`}
             >
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-ink text-[12px] font-bold text-marigold" aria-hidden="true">₹</span>
@@ -279,7 +303,9 @@ export function Layout() {
             </p>
           </div>
         ) : (
-          <Outlet />
+          <div key={location.pathname} className="page-enter">
+            <Outlet />
+          </div>
         )}
       </main>
 

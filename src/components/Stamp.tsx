@@ -23,7 +23,7 @@ export function Stamp({
     <div className={['inline-flex flex-col items-start gap-1', className].join(' ')}>
       <span
         className={[
-          'inline-block rounded-[4px] border-[3px] border-double px-2.5 py-1',
+          'stamp-pop inline-block rounded-[4px] border-[3px] border-double px-2.5 py-1',
           'font-heading text-[13px] font-extrabold uppercase tracking-[0.18em]',
           'rotate-[-6deg] select-none',
           toneClasses[tone],
