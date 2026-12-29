@@ -6,6 +6,7 @@ import { CATEGORIES, SITE } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import type { Coupon } from '../lib/types';
 import { supabase } from '../lib/supabase';
+import { useLiveRefresh } from '../lib/useLiveRefresh';
 
 type TierFilter = 'all' | 'normal' | 'premium';
 
@@ -39,15 +40,17 @@ export function HomePage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const loadCoupons = async () => {
+  const loadCoupons = async (silent = false) => {
     if (!navigator.onLine) {
-      setLoading(false);
-      setLiveCoupons([]);
-      setLoadError('You are offline. Reconnect to view live coupons.');
+      if (!silent) {
+        setLoading(false);
+        setLiveCoupons([]);
+        setLoadError('You are offline. Reconnect to view live coupons.');
+      }
       return;
     }
 
-    setLoading(true);
+    if (!silent) setLoading(true);
     setLoadError(null);
     if (!supabase || !configured) {
       setLoading(false);
@@ -94,20 +97,16 @@ export function HomePage() {
           : 'Not provided') as Coupon['offerType'],
       })));
     }
-    setLoading(false);
+    if (!silent) setLoading(false);
   };
 
   useEffect(() => {
     if (!authLoading && configured) void loadCoupons();
   }, [authLoading, configured, category, tier, couponKind]);
 
-  useEffect(() => {
-    const retryOnline = () => {
-      if (configured && !authLoading) void loadCoupons();
-    };
-    window.addEventListener('online', retryOnline);
-    return () => window.removeEventListener('online', retryOnline);
-  }, [configured, authLoading, category, tier]);
+  useLiveRefresh(() => {
+    void loadCoupons(true);
+  }, !authLoading && configured);
 
   const coupons = useMemo(() => {
     const q = query.trim().toLowerCase();

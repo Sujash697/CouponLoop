@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '../components/Button';
 import { useAuth } from '../features/auth/useAuth';
 import { supabase } from '../lib/supabase';
+import { useLiveRefresh } from '../lib/useLiveRefresh';
 
 interface NotificationRow {
   id: string;
@@ -25,19 +26,23 @@ export function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = async (silent = false) => {
     if (!configured || !supabase) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError(null);
     const { data, error: rpcError } = await supabase.rpc('list_notifications');
     if (rpcError) setError(rpcError.message);
     else setItems((data ?? []) as NotificationRow[]);
-    setLoading(false);
+    if (!silent) setLoading(false);
   };
 
   useEffect(() => {
     if (configured && user) void load();
   }, [configured, user]);
+
+  useLiveRefresh(() => {
+    void load(true);
+  }, Boolean(configured && user));
 
   const markRead = async (id: string) => {
     if (!supabase) return;

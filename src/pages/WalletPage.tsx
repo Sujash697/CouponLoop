@@ -3,6 +3,7 @@ import { CoinBadge } from '../components/CoinBadge';
 import { COINS } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import { supabase } from '../lib/supabase';
+import { useLiveRefresh } from '../lib/useLiveRefresh';
 
 interface TransactionRow {
   id: string;
@@ -25,26 +26,35 @@ export function WalletPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const loadWallet = async (silent = false) => {
+    if (!configured || !supabase || !user) {
+      setLoading(false);
+      return;
+    }
+    if (!silent) setLoading(true);
+    setError(null);
+    await refreshProfile();
+    const { data, error: dbError } = await supabase
+      .from('coin_transactions')
+      .select('id,amount,reason,created_at')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (dbError) setError(dbError.message);
+    else setEntries((data ?? []) as TransactionRow[]);
+    if (!silent) setLoading(false);
+  };
+
   useEffect(() => {
     if (!configured || !supabase || !user) {
       setLoading(false);
       return;
     }
-
-    void (async () => {
-      setLoading(true);
-      setError(null);
-      await refreshProfile();
-      const { data, error: dbError } = await supabase
-        .from('coin_transactions')
-        .select('id,amount,reason,created_at')
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (dbError) setError(dbError.message);
-      else setEntries((data ?? []) as TransactionRow[]);
-      setLoading(false);
-    })();
+    void loadWallet(false);
   }, [configured, user]);
+
+  useLiveRefresh(() => {
+    void loadWallet(true);
+  }, Boolean(configured && supabase && user));
 
   if (!configured) return <p className="text-[15px] text-ink-muted">Connect Supabase to view your wallet.</p>;
   if (!user) {

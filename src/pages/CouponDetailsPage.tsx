@@ -7,6 +7,7 @@ import { Stamp } from '../components/Stamp';
 import { COINS } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import { supabase } from '../lib/supabase';
+import { useLiveRefresh } from '../lib/useLiveRefresh';
 import { testAdProvider } from '../ads/TestAdProvider';
 
 interface LiveCouponDetail {
@@ -47,30 +48,54 @@ export function CouponDetailsPage() {
   const [commonUnlockReady, setCommonUnlockReady] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [secret, setSecret] = useState<{ code: string; pin: string | null; redeem_link: string | null } | null>(null);
+  const secretRef = useRef<{ code: string; pin: string | null; redeem_link: string | null } | null>(null);
+  const reservedRef = useRef<string | null>(null);
   const adTickHandler = useRef<((event: Event) => void) | null>(null);
 
   useEffect(() => {
-    if (!configured || !supabase || !id) return;
+    secretRef.current = secret;
+    reservedRef.current = reservedUntil;
+  }, [secret, reservedUntil]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!configured || !client || !id) return;
     let active = true;
-    void (async () => {
-      setLoading(true);
-      setError(null);
-      const { data, error: rpcError } = await supabase.rpc('public_coupon_preview', {
+    const loadDetail = async (silent = false) => {
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
+      const { data, error: rpcError } = await client.rpc('public_coupon_preview', {
         p_coupon_id: id,
       });
       if (!active) return;
       if (rpcError) {
-        setError(navigator.onLine
-          ? 'Coupon details could not be loaded. Please retry.'
-          : 'You are offline. Reconnect to view this coupon.');
+        if (!silent) {
+          setError(navigator.onLine
+            ? 'Coupon details could not be loaded. Please retry.'
+            : 'You are offline. Reconnect to view this coupon.');
+        }
       } else {
         const rows = (data ?? []) as LiveCouponDetail[];
         setCoupon(rows[0] ?? null);
       }
-      setLoading(false);
-    })();
-    return () => { active = false; };
+      if (!silent) setLoading(false);
+    };
+    void loadDetail(false);
+    return () => {
+      active = false;
+    };
   }, [configured, id]);
+
+  useLiveRefresh(() => {
+    if (!supabase || !id || secretRef.current || reservedRef.current) return;
+    void supabase.rpc('public_coupon_preview', { p_coupon_id: id }).then(({ data, error: rpcError }) => {
+      if (rpcError || secretRef.current || reservedRef.current) return;
+      const rows = (data ?? []) as LiveCouponDetail[];
+      setCoupon(rows[0] ?? null);
+    });
+  }, Boolean(configured && supabase && id));
 
   useEffect(() => {
     return () => {

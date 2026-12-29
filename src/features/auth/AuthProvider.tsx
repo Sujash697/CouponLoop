@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import { useLiveRefresh } from '../../lib/useLiveRefresh';
 import { AuthContext, type AuthState, type Profile } from './auth-context';
 
 function profileFromUser(user: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null): Profile | null {
@@ -88,6 +89,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sub.subscription.unsubscribe();
     };
   }, []);
+
+  useLiveRefresh(() => {
+    void refreshProfile();
+  }, Boolean(isSupabaseConfigured && session?.user));
 
   const value = useMemo<AuthState>(
     () => ({

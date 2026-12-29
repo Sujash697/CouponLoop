@@ -4,6 +4,7 @@ import { Modal } from '../components/Modal';
 import { CATEGORIES } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import { supabase } from '../lib/supabase';
+import { useLiveRefresh } from '../lib/useLiveRefresh';
 
 type AdminTab = 'pending' | 'all' | 'reports' | 'common' | 'users';
 
@@ -173,9 +174,11 @@ export function AdminPage() {
   const [historyData, setHistoryData] = useState<CouponHistoryData | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
 
-  const load = async () => {
-    setLoading(true);
-    setError(null);
+  const load = async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+    }
     if (!supabase) {
       setLoading(false);
       setError('Supabase is not configured.');
@@ -184,21 +187,21 @@ export function AdminPage() {
     const { data, error: rpcError } = await supabase.rpc('admin_list_pending_coupons');
     if (rpcError) setError(rpcError.message);
     else setItems((data ?? []) as PendingCoupon[]);
-    setLoading(false);
+    if (!silent) setLoading(false);
   };
 
-  const loadUsers = async () => {
+  const loadUsers = async (silent = false) => {
     if (!supabase) return;
-    setUsersLoading(true);
+    if (!silent) setUsersLoading(true);
     const { data, error: rpcError } = await supabase.rpc('admin_list_users');
     if (rpcError) setError(rpcError.message);
     else setUsers((data ?? []) as AdminUser[]);
-    setUsersLoading(false);
+    if (!silent) setUsersLoading(false);
   };
 
-  const loadAllCoupons = async () => {
+  const loadAllCoupons = async (silent = false) => {
     if (!supabase) return;
-    setAllCouponsLoading(true);
+    if (!silent) setAllCouponsLoading(true);
     const { data, error: rpcError } = await supabase.rpc('admin_list_all_coupons', {
       p_search: allSearch.trim() || null,
       p_status: allStatus,
@@ -207,7 +210,7 @@ export function AdminPage() {
     });
     if (rpcError) setError(rpcError.message);
     else setAllCoupons((data ?? []) as AllCouponRow[]);
-    setAllCouponsLoading(false);
+    if (!silent) setAllCouponsLoading(false);
   };
 
   const openHistory = async (coupon: AllCouponRow) => {
@@ -267,7 +270,7 @@ export function AdminPage() {
       setError(rpcError.message);
     } else {
       setNotice(`Marked "${coupon.brand}" as removed.`);
-      await Promise.all([loadAllCoupons(), loadCommonCoupons()]);
+      await Promise.all([loadAllCoupons(), loadCommonCoupons(), load()]);
     }
     setBusy(null);
   };
@@ -284,7 +287,7 @@ export function AdminPage() {
       setError(rpcError.message);
     } else {
       setNotice(`Restored "${coupon.brand}" to approved.`);
-      await Promise.all([loadAllCoupons(), loadCommonCoupons()]);
+      await Promise.all([loadAllCoupons(), loadCommonCoupons(), load()]);
     }
     setBusy(null);
   };
@@ -404,13 +407,13 @@ export function AdminPage() {
     setBusy(null);
   };
 
-  const loadCommonCoupons = async () => {
+  const loadCommonCoupons = async (silent = false) => {
     if (!supabase) return;
-    setCommonLoading(true);
+    if (!silent) setCommonLoading(true);
     const { data, error: rpcError } = await supabase.rpc('admin_list_common_coupons');
     if (rpcError) setError(rpcError.message);
     else setCommonCoupons((data ?? []) as CommonAdminCoupon[]);
-    setCommonLoading(false);
+    if (!silent) setCommonLoading(false);
   };
 
   const removeCommonCoupon = async (coupon: CommonAdminCoupon) => {
@@ -431,13 +434,13 @@ export function AdminPage() {
     setBusy(null);
   };
 
-  const loadReports = async () => {
+  const loadReports = async (silent = false) => {
     if (!supabase) return;
-    setReportsLoading(true);
+    if (!silent) setReportsLoading(true);
     const { data, error: rpcError } = await supabase.rpc('list_admin_reports');
     if (rpcError) setError(rpcError.message);
     else setReports((data ?? []) as AdminReport[]);
-    setReportsLoading(false);
+    if (!silent) setReportsLoading(false);
   };
 
   useEffect(() => { if (configured && user && isAdmin) void loadReports(); }, [configured, user, isAdmin]);
@@ -446,6 +449,17 @@ export function AdminPage() {
 
   useEffect(() => { if (configured && user && isAdmin) void load(); }, [configured, user, isAdmin]);
   useEffect(() => { if (configured && user && isAdmin) void loadAllCoupons(); }, [configured, user, isAdmin, allSearch, allStatus, allKind, allTier]);
+
+  useLiveRefresh(() => {
+    if (busy || editTarget || historyTarget) return;
+    void Promise.all([
+      load(true),
+      loadAllCoupons(true),
+      loadReports(true),
+      loadCommonCoupons(true),
+      loadUsers(true),
+    ]);
+  }, Boolean(configured && user && isAdmin));
 
   const review = async (coupon: PendingCoupon, decision: 'approved' | 'rejected') => {
     if (!supabase) return;
@@ -466,6 +480,7 @@ export function AdminPage() {
     if (rpcError) setError(rpcError.message);
     else {
       setItems((current) => current.filter((item) => item.id !== coupon.id));
+      void Promise.all([loadAllCoupons(true), loadCommonCoupons(true)]);
     }
     setBusy(null);
   };
@@ -482,6 +497,7 @@ export function AdminPage() {
     if (rpcError) setError(rpcError.message);
     else {
       setReports((current) => current.filter((report) => report.unlock_id !== unlockId));
+      void Promise.all([loadAllCoupons(true), loadCommonCoupons(true), loadUsers(true)]);
     }
     setBusy(null);
   };

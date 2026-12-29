@@ -4,6 +4,7 @@ import { Button } from '../components/Button';
 import { useAuth } from '../features/auth/useAuth';
 import { prepareCouponImage } from '../lib/image';
 import { supabase } from '../lib/supabase';
+import { useLiveRefresh } from '../lib/useLiveRefresh';
 
 type Tab = 'shared' | 'unlocked';
 
@@ -65,12 +66,12 @@ export function MyCouponsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = async (silent = false) => {
     if (!configured || !supabase || !user) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError(null);
 
     const [sharedResult, unlockedResult] = await Promise.all([
@@ -84,12 +85,16 @@ export function MyCouponsPage() {
     if (unlockedResult.error) setError(unlockedResult.error.message);
     else setUnlocked((unlockedResult.data ?? []) as UnlockedRow[]);
 
-    setLoading(false);
+    if (!silent) setLoading(false);
   };
 
   useEffect(() => {
     if (configured && user) void load();
   }, [configured, user]);
+
+  useLiveRefresh(() => {
+    void load(true);
+  }, Boolean(configured && user));
 
   if (!configured) return <p className="text-[15px] text-ink-muted">Connect Supabase to see your coupons.</p>;
   if (!user) {
