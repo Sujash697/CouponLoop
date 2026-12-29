@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { CustomSelect } from '../components/CustomSelect';
+import { GuestSignInCard } from '../components/SignInPrompt';
 import { useAuth } from '../features/auth/useAuth';
 import { prepareCouponImage } from '../lib/image';
 import { supabase } from '../lib/supabase';
@@ -100,10 +101,15 @@ export function MyCouponsPage() {
   if (!configured) return <p className="text-[15px] text-ink-muted">Connect Supabase to see your coupons.</p>;
   if (!user) {
     return (
-      <div className="mx-auto max-w-2xl rounded-[8px] border-2 border-dashed border-line-dark bg-paper px-6 py-10 text-center">
-        <h1 className="font-heading text-2xl font-bold text-ink">Sign in to see My coupons</h1>
-        <p className="mt-2 text-[15px] text-ink-muted">Use the Sign in button in the header.</p>
-      </div>
+      <GuestSignInCard
+        title="Sign in to view My coupons"
+        subtitle="Everything you share and unlock is saved safely to your account."
+        benefits={[
+          'Check approval status of coupons you shared',
+          'See every coupon you unlocked anytime',
+          'Report Worked, Did not work, or Not used yet',
+        ]}
+      />
     );
   }
 

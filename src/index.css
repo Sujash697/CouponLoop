@@ -495,7 +495,7 @@ ol {
   }
 }
 .coupon-ticket-enter {
-  animation: coupon-ticket-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: coupon-ticket-in 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -655,7 +655,7 @@ ol {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 60;
+  z-index: 90;
 }
 
 .seasonal-burst {
@@ -723,7 +723,7 @@ ol {
   }
 }
 .page-enter {
-  animation: page-enter-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-enter-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Logo badge spin on hover */
@@ -767,7 +767,7 @@ ol {
 }
 @keyframes coin-flip-spin {
   0% { transform: translateY(0) rotateY(0deg) scale(1); }
-  45% { transform: translateY(-24px) rotateY(360deg) scale(1.14); }
+  45% { transform: translateY(-16px) rotateY(360deg) scale(1.12); }
   100% { transform: translateY(0) rotateY(720deg) scale(1); }
 }
 .coin-flip-burst {
@@ -1012,7 +1012,8 @@ details:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .seasonal-atmosphere {
+  .seasonal-atmosphere,
+  .seasonal-bursts {
     display: none;
   }
 }

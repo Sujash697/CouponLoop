@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../components/Button';
+import { GuestSignInCard } from '../components/SignInPrompt';
 import { useAuth } from '../features/auth/useAuth';
 import { supabase } from '../lib/supabase';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
@@ -53,9 +54,15 @@ export function NotificationsPage() {
   if (!configured) return <p className="text-[15px] text-ink-muted">Connect Supabase to see notifications.</p>;
   if (!user) {
     return (
-      <div className="mx-auto max-w-2xl rounded-[8px] border-2 border-dashed border-line-dark bg-paper px-6 py-10 text-center">
-        <h1 className="font-heading text-2xl font-bold text-ink">Sign in to see notifications</h1>
-      </div>
+      <GuestSignInCard
+        title="Sign in to see Notifications"
+        subtitle="Stay updated on approvals, reports, refunds, and coin rewards."
+        benefits={[
+          'Know the moment your shared coupon goes live',
+          'Get report decisions and coin reward alerts',
+          'Receive instant refund updates',
+        ]}
+      />
     );
   }
 

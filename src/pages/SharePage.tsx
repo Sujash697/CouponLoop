@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { CustomSelect } from '../components/CustomSelect';
+import { GuestSignInCard } from '../components/SignInPrompt';
 import { CATEGORIES, LIMITS } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import { prepareCouponImage } from '../lib/image';
@@ -136,10 +137,15 @@ export function SharePage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-2xl rounded-[8px] border-2 border-dashed border-line-dark bg-paper px-6 py-10 text-center">
-        <h1 className="font-heading text-2xl font-bold text-ink">Sign in to share</h1>
-        <p className="mt-2 text-[15px] text-ink-muted">Use the Sign in button at the top. Coupon sharing is for signed-in users only.</p>
-      </div>
+      <GuestSignInCard
+        title="Sign in to share a coupon"
+        subtitle="Pass on an unused coupon to someone who needs it and earn rewards when your Protected coupon works."
+        benefits={[
+          'Upload a coupon screenshot in under a minute',
+          'Earn 10 coins when a Protected coupon proof is approved',
+          'Track approval status and updates in My coupons',
+        ]}
+      />
     );
   }
 

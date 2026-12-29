@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { CouponTicket } from '../components/CouponTicket';
 import { CustomSelect } from '../components/CustomSelect';
+import { GuestSignInCard } from '../components/SignInPrompt';
 import { CATEGORIES, SITE } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import type { Coupon } from '../lib/types';
@@ -129,7 +130,7 @@ export function HomePage() {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-[20px] border-2 border-line bg-paper px-4 py-5 sm:px-8 sm:py-10">
+      <section className="relative rounded-[20px] border-2 border-line bg-paper px-4 py-5 sm:px-8 sm:py-10">
         <button
           type="button"
           key={coinSpins}
@@ -141,10 +142,10 @@ export function HomePage() {
             coinSpins > 0 ? 'coin-flip-burst' : '',
           ].join(' ')}
         >
-          <span className="flex h-[78%] w-[78%] items-center justify-center rounded-full border-2 border-dashed border-[#d99a1b] text-[24px] leading-none sm:text-[46px]">₹</span>
+          <span className="pointer-events-none flex h-[78%] w-[78%] items-center justify-center rounded-full border-2 border-dashed border-[#d99a1b] text-[24px] leading-none sm:text-[46px]">₹</span>
         </button>
 
-        <div className="relative pr-14 sm:pr-32">
+        <div className="relative pr-[72px] sm:pr-36">
           <p className="font-heading text-[12px] font-extrabold uppercase tracking-[0.16em] text-tomato sm:text-[13px]">
             The coupon bazaar
           </p>
@@ -200,7 +201,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section aria-label="Find a coupon" className="space-y-4">
+      <section aria-label="Find a coupon" className="relative z-20 space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">
             <label htmlFor="search" className="mb-1.5 block text-[13px] font-semibold text-ink">Search</label>
@@ -349,7 +350,12 @@ export function HomePage() {
       </section>
 
       {!authLoading && !user ? (
-        <p className="text-[12px] leading-relaxed text-ink-muted">Sign in to share or unlock coupons. You can browse previews only while signed out.</p>
+        <GuestSignInCard
+          compact
+          title="Ready to unlock or share a coupon?"
+          subtitle="You're viewing public previews. Sign in with Google in one tap to unlock hidden codes and collect coins."
+          benefits={['Unlock secret codes', 'Share unused coupons', 'Earn 10 coins per approved proof']}
+        />
       ) : null}
     </div>
   );

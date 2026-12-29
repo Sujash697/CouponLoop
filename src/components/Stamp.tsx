@@ -20,7 +20,7 @@ export function Stamp({
   className = '',
 }: StampProps) {
   return (
-    <div className={['inline-flex flex-col items-start gap-1', className].join(' ')}>
+    <div className={['inline-flex flex-col items-start gap-3.5 pt-2', className].join(' ')}>
       <span
         className={[
           'stamp-pop inline-block rounded-[4px] border-[3px] border-double px-2.5 py-1',

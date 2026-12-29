@@ -4,6 +4,7 @@ import { SITE } from '../config/site';
 import { Button } from './Button';
 import { CursorLight } from './CursorLight';
 import { SeasonalAtmosphere } from './SeasonalAtmosphere';
+import { GuestSignInBanner } from './SignInPrompt';
 import { useAuth } from '../features/auth/useAuth';
 import type { InstallPromptEvent } from '../lib/installPrompt';
 
@@ -22,6 +23,10 @@ export function Layout() {
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     const updateScroll = () => {
@@ -73,6 +78,8 @@ export function Layout() {
     if (res.error) setSignInError(res.error);
   };
 
+  const hideSignInBanner = ['/share', '/my-coupons', '/wallet', '/notifications', '/admin'].includes(location.pathname);
+
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip bg-cream text-ink">
       <div
@@ -101,7 +108,7 @@ export function Layout() {
         </div>
       ) : null}
 
-      <header className="sticky top-0 z-50 border-b-2 border-line bg-paper/95 backdrop-blur-md sm:static sm:bg-paper sm:backdrop-blur-none">
+      <header className="sticky top-0 z-50 border-b-2 border-line bg-paper/95 backdrop-blur-md sm:relative sm:z-50 sm:bg-paper sm:backdrop-blur-none">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 py-2.5 sm:flex-wrap sm:gap-x-3 sm:gap-y-3 sm:px-6 sm:py-3">
           <NavLink to="/" className="group flex min-w-0 shrink items-center gap-2 no-underline sm:gap-3">
             <span className="logo-badge-spin inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-tomato bg-tomato-soft font-heading text-[16px] font-extrabold text-tomato sm:h-11 sm:w-11 sm:text-[22px]" aria-hidden="true">
@@ -309,6 +316,8 @@ export function Layout() {
           </ul>
         </nav>
       </header>
+
+      {!hideSignInBanner ? <GuestSignInBanner /> : null}
 
       <main id="main" className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-8 sm:pb-10">
         {profile?.is_blocked ? (

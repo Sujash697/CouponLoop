@@ -124,7 +124,7 @@ export function CouponTicket({ coupon, showStamp = true, to, index = 0 }: Coupon
           </p>
 
           {showStamp && coupon.status === 'approved' ? (
-            <div className="mt-2.5">
+            <div className="mt-2.5 pb-1.5">
               <span
                 className="inline-block -rotate-3 rounded-[4px] border-2 border-[#2f7a4f] px-1.5 py-0.5 font-heading text-[10px] font-extrabold uppercase leading-none tracking-[0.12em] text-[#2f7a4f]"
                 aria-label="Checked"

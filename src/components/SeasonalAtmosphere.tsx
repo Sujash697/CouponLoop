@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 type Season = 'winter' | 'spring' | 'summer' | 'monsoon' | 'autumn';
 type TimeOfDay = 'dawn' | 'day' | 'dusk' | 'night';
@@ -245,25 +246,28 @@ export function SeasonalAtmosphere() {
         ))}
       </div>
 
-      {bursts.length > 0 ? (
-        <div className="seasonal-bursts">
-          {bursts.map((b) => (
-            <span
-              key={b.id}
-              className={`seasonal-burst variant-${b.variant}`}
-              style={{
-                left: `${b.x}px`,
-                top: `${b.y}px`,
-                width: `${b.size}px`,
-                height: `${b.size}px`,
-                ['--dx' as string]: `${b.dx.toFixed(1)}px`,
-                ['--dy' as string]: `${b.dy.toFixed(1)}px`,
-                ['--rot' as string]: `${b.rot}deg`,
-              }}
-            />
-          ))}
-        </div>
-      ) : null}
+      {bursts.length > 0 && typeof document !== 'undefined'
+        ? createPortal(
+            <div className={['seasonal-bursts', `season-${season}`].join(' ')} aria-hidden="true">
+              {bursts.map((b) => (
+                <span
+                  key={b.id}
+                  className={`seasonal-burst variant-${b.variant}`}
+                  style={{
+                    left: `${b.x}px`,
+                    top: `${b.y}px`,
+                    width: `${b.size}px`,
+                    height: `${b.size}px`,
+                    ['--dx' as string]: `${b.dx.toFixed(1)}px`,
+                    ['--dy' as string]: `${b.dy.toFixed(1)}px`,
+                    ['--rot' as string]: `${b.rot}deg`,
+                  }}
+                />
+              ))}
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

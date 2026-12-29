@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { CoinBadge } from '../components/CoinBadge';
 import { Modal } from '../components/Modal';
+import { SignInModal } from '../components/SignInPrompt';
 import { Stamp } from '../components/Stamp';
 import { COINS } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
@@ -41,6 +42,7 @@ export function CouponDetailsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [signInOpen, setSignInOpen] = useState(false);
   const [adOpen, setAdOpen] = useState(false);
   const [adSeconds, setAdSeconds] = useState(5);
   const [adError, setAdError] = useState<string | null>(null);
@@ -315,21 +317,37 @@ export function CouponDetailsPage() {
               <Button type="button" variant="ghost" onClick={() => void cancelUnlock()} className="mt-3 text-[14px] font-semibold text-tomato underline">{isCommon ? 'Cancel' : 'Cancel reservation'}</Button>
             </section>
           ) : (
-            <div className="flex flex-col gap-3 border-t border-dashed border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-[14px] text-ink-muted">
-                {isCommon ? <span>Common unlock: watch a test ad or pay <CoinBadge amount={COINS.NORMAL_UNLOCK_COST} size="sm" /></span>
-                  : isPremium ? <span className="inline-flex items-center gap-2">Unlock cost: <CoinBadge amount={COINS.PREMIUM_UNLOCK_COST} size="sm" /></span>
-                    : <span>Unlock: watch a test ad or pay <CoinBadge amount={COINS.NORMAL_UNLOCK_COST} size="sm" /></span>}
+            <div className="space-y-3 border-t border-dashed border-line pt-4">
+              {!user ? (
+                <p className="rounded-[10px] border border-marigold/60 bg-marigold-soft px-3.5 py-2.5 text-[13px] font-semibold text-[#5a3e00]">
+                  Preview mode: sign in with Google to reveal this coupon code, PIN, or link.
+                </p>
+              ) : null}
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-[14px] text-ink-muted">
+                  {isCommon ? <span>Common unlock: watch a test ad or pay <CoinBadge amount={COINS.NORMAL_UNLOCK_COST} size="sm" /></span>
+                    : isPremium ? <span className="inline-flex items-center gap-2">Unlock cost: <CoinBadge amount={COINS.PREMIUM_UNLOCK_COST} size="sm" /></span>
+                      : <span>Unlock: watch a test ad or pay <CoinBadge amount={COINS.NORMAL_UNLOCK_COST} size="sm" /></span>}
+                </div>
+                <Button size="lg" className="w-full sm:w-auto" onClick={() => {
+                  if (!user) setSignInOpen(true);
+                  else if (isCommon) void startUnlock();
+                  else setConfirmOpen(true);
+                }} disabled={unlocking}>
+                  {!user ? 'Sign in to unlock' : isCommon ? 'Continue to unlock' : 'Unlock this coupon'}
+                </Button>
               </div>
-              <Button size="lg" onClick={() => {
-                if (!user) setError('Sign in with Google to unlock this coupon.');
-                else if (isCommon) void startUnlock();
-                else setConfirmOpen(true);
-              }} disabled={!user || unlocking}>{isCommon ? 'Continue to unlock' : 'Unlock this coupon'}</Button>
             </div>
           )}
         </div>
       </div>
+
+      <SignInModal
+        open={signInOpen}
+        onClose={() => setSignInOpen(false)}
+        title={`Sign in to unlock ${coupon.brand}`}
+        description={`Sign in with Google to unlock "${coupon.discount_text}" using coins or a quick 5-second test ad.`}
+      />
 
       <Modal open={confirmOpen && !isCommon} onClose={() => setConfirmOpen(false)} title="Reserve this coupon?" actions={<><Button variant="secondary" onClick={() => setConfirmOpen(false)}>Not now</Button><Button onClick={() => void startUnlock()}>Reserve for 2 minutes</Button></>}>
         <p>This Protected coupon is reserved for you for two minutes. Cancelling or timing out releases it without taking coins.</p>

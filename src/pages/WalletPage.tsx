@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CoinBadge } from '../components/CoinBadge';
+import { GuestSignInCard } from '../components/SignInPrompt';
 import { COINS } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import { supabase } from '../lib/supabase';
@@ -59,9 +60,15 @@ export function WalletPage() {
   if (!configured) return <p className="text-[15px] text-ink-muted">Connect Supabase to view your wallet.</p>;
   if (!user) {
     return (
-      <div className="mx-auto max-w-2xl rounded-[8px] border-2 border-dashed border-line-dark bg-paper px-6 py-10 text-center">
-        <h1 className="font-heading text-2xl font-bold text-ink">Sign in to view your wallet</h1>
-      </div>
+      <GuestSignInCard
+        title="Sign in to view your Wallet"
+        subtitle="Track every coin you earn from sharing and spend when unlocking coupons."
+        benefits={[
+          'See your live coin balance at a glance',
+          'View every +10 reward, unlock spend, and refund',
+          'Spend coins on Normal (5) or Premium (50) coupons',
+        ]}
+      />
     );
   }
 
