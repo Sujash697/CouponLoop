@@ -494,8 +494,9 @@ ol {
   }
 }
 
-/* Step 6: Cursor/touch dot light — dots near mouse or finger light up */
+/* Step 6: Cursor dot light — only dots near the mouse light up (Stitch style) */
 .cursor-light {
+  display: none;
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -513,9 +514,9 @@ ol {
   -webkit-mask-image: radial-gradient(180px circle at var(--x,-999px) var(--y,-999px), #000, transparent);
   mask-image: radial-gradient(180px circle at var(--x,-999px) var(--y,-999px), #000, transparent);
 }
-@media (prefers-reduced-motion: reduce) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .cursor-light {
-    display: none;
+    display: block;
   }
 }
 

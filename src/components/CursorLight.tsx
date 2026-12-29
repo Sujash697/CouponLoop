@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Stitch-style dot light:
- * - Base #D8C7AE dots show on desktop and phones.
- * - Mouse: #D98E04 dots near the cursor light up and stay on until mouse leaves window.
- * - Touch: #D98E04 dots light up around the finger while touching/dragging and turn off on lift.
- * Off completely when the user prefers reduced motion (CSS + JS guards).
+ * Stitch-style cursor dot light: lights up only the dots near the mouse.
+ * --x and --y come from clientX / clientY and stay while the mouse rests.
+ * Cleared only when the mouse leaves the window.
+ * Off on touch screens and when reduced motion is preferred (CSS + JS guards).
  */
 export function CursorLight() {
   const lightRef = useRef<HTMLDivElement>(null);
@@ -14,49 +13,27 @@ export function CursorLight() {
     const light = lightRef.current;
     if (!light) return;
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const media = window.matchMedia(
+      '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
+    );
 
-    const setPosition = (x: number, y: number) => {
-      light.style.setProperty('--x', `${x}px`);
-      light.style.setProperty('--y', `${y}px`);
+    const handlePointerMove = (event: PointerEvent) => {
+      if (!media.matches || event.pointerType === 'touch') return;
+      light.style.setProperty('--x', `${event.clientX}px`);
+      light.style.setProperty('--y', `${event.clientY}px`);
     };
 
-    const hideLight = () => {
+    const handleLeaveWindow = () => {
       light.style.setProperty('--x', '-999px');
       light.style.setProperty('--y', '-999px');
     };
 
-    const handlePointerMove = (event: PointerEvent) => {
-      if (reduceMotion.matches || event.pointerType === 'touch') return;
-      setPosition(event.clientX, event.clientY);
-    };
-
-    const handleTouch = (event: TouchEvent) => {
-      if (reduceMotion.matches) return;
-      const touch = event.touches[0];
-      if (!touch) {
-        hideLight();
-        return;
-      }
-      setPosition(touch.clientX, touch.clientY);
-    };
-
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
-    document.addEventListener('mouseleave', hideLight);
-
-    window.addEventListener('touchstart', handleTouch, { passive: true });
-    window.addEventListener('touchmove', handleTouch, { passive: true });
-    window.addEventListener('touchend', hideLight, { passive: true });
-    window.addEventListener('touchcancel', hideLight, { passive: true });
+    document.addEventListener('mouseleave', handleLeaveWindow);
 
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
-      document.removeEventListener('mouseleave', hideLight);
-
-      window.removeEventListener('touchstart', handleTouch);
-      window.removeEventListener('touchmove', handleTouch);
-      window.removeEventListener('touchend', hideLight);
-      window.removeEventListener('touchcancel', hideLight);
+      document.removeEventListener('mouseleave', handleLeaveWindow);
     };
   }, []);
 
