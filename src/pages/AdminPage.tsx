@@ -1,7 +1,78 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../components/Button';
+import { Modal } from '../components/Modal';
+import { CATEGORIES } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
 import { supabase } from '../lib/supabase';
+
+type AdminTab = 'pending' | 'all' | 'reports' | 'common' | 'users';
+
+interface AllCouponRow {
+  id: string;
+  brand: string;
+  category: string;
+  discount_text: string;
+  min_order: string | null;
+  terms: string;
+  expires_on: string | null;
+  has_no_expiry: boolean;
+  tier: 'normal' | 'premium';
+  coupon_kind: 'protected' | 'common';
+  status: string;
+  source: string | null;
+  where_to_use: string | null;
+  offer_type: string | null;
+  sharer_name: string | null;
+  rejection_reason: string | null;
+  unlock_count: number;
+  has_been_unlocked: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+interface CouponHistoryUnlock {
+  id: string;
+  receiver_id: string;
+  receiver_name: string | null;
+  method: 'ad' | 'coins';
+  coins_paid: number;
+  report_status: string;
+  decision: string | null;
+  created_at: string;
+  closed_at: string | null;
+  refunded: boolean;
+}
+
+interface CouponHistoryAction {
+  id: string;
+  admin_name: string | null;
+  action: string;
+  target_id: string | null;
+  note: string | null;
+  created_at: string;
+}
+
+interface CouponHistoryTransaction {
+  id: string;
+  user_name: string | null;
+  amount: number;
+  reason: string;
+  unlock_id: string | null;
+  created_at: string;
+}
+
+interface CouponHistoryData {
+  unlocks: CouponHistoryUnlock[];
+  admin_actions: CouponHistoryAction[];
+  coin_transactions: CouponHistoryTransaction[];
+}
+
+interface RevealedSecret {
+  code: string;
+  pin: string | null;
+  redeem_link: string | null;
+  screenshot_path: string | null;
+}
 
 interface AdminUser {
   id: string;
@@ -70,13 +141,37 @@ export function AdminPage() {
   const [couponKind, setCouponKind] = useState<Record<string, 'protected' | 'common'>>({});
   const [commonCoupons, setCommonCoupons] = useState<CommonAdminCoupon[]>([]);
   const [commonLoading, setCommonLoading] = useState(true);
-  const [removeReason, setRemoveReason] = useState<Record<string, string>>({});
   const [reason, setReason] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [reports, setReports] = useState<AdminReport[]>([]);
   const [reportsLoading, setReportsLoading] = useState(true);
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<AdminTab>('pending');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [allCoupons, setAllCoupons] = useState<AllCouponRow[]>([]);
+  const [allCouponsLoading, setAllCouponsLoading] = useState(true);
+  const [allSearch, setAllSearch] = useState('');
+  const [allStatus, setAllStatus] = useState('all');
+  const [allKind, setAllKind] = useState('all');
+  const [allTier, setAllTier] = useState('all');
+  const [revealedCodes, setRevealedCodes] = useState<Record<string, RevealedSecret>>({});
+  const [editTarget, setEditTarget] = useState<AllCouponRow | null>(null);
+  const [editForm, setEditForm] = useState({
+    brand: '',
+    category: '',
+    discount_text: '',
+    min_order: '',
+    terms: '',
+    where_to_use: '',
+    source: '',
+    offer_type: '',
+    expires_on: '',
+    has_no_expiry: false,
+  });
+  const [historyTarget, setHistoryTarget] = useState<AllCouponRow | null>(null);
+  const [historyData, setHistoryData] = useState<CouponHistoryData | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -99,6 +194,161 @@ export function AdminPage() {
     if (rpcError) setError(rpcError.message);
     else setUsers((data ?? []) as AdminUser[]);
     setUsersLoading(false);
+  };
+
+  const loadAllCoupons = async () => {
+    if (!supabase) return;
+    setAllCouponsLoading(true);
+    const { data, error: rpcError } = await supabase.rpc('admin_list_all_coupons', {
+      p_search: allSearch.trim() || null,
+      p_status: allStatus,
+      p_kind: allKind,
+      p_tier: allTier,
+    });
+    if (rpcError) setError(rpcError.message);
+    else setAllCoupons((data ?? []) as AllCouponRow[]);
+    setAllCouponsLoading(false);
+  };
+
+  const openHistory = async (coupon: AllCouponRow) => {
+    if (!supabase) return;
+    setHistoryTarget(coupon);
+    setHistoryData(null);
+    setHistoryLoading(true);
+    setError(null);
+    const { data, error: rpcError } = await supabase.rpc('admin_get_coupon_history', {
+      p_coupon_id: coupon.id,
+    });
+    if (rpcError) setError(rpcError.message);
+    else setHistoryData((data ?? { unlocks: [], admin_actions: [], coin_transactions: [] }) as CouponHistoryData);
+    setHistoryLoading(false);
+  };
+
+  const revealCode = async (coupon: AllCouponRow) => {
+    if (!supabase) return;
+    if (revealedCodes[coupon.id]) {
+      setRevealedCodes((current) => {
+        const next = { ...current };
+        delete next[coupon.id];
+        return next;
+      });
+      return;
+    }
+    setBusy(coupon.id);
+    setError(null);
+    setNotice(null);
+    const { data, error: rpcError } = await supabase.rpc('admin_reveal_coupon_code', {
+      p_coupon_id: coupon.id,
+    });
+    if (rpcError) {
+      setError(rpcError.message);
+    } else {
+      const rows = (data ?? []) as RevealedSecret[];
+      if (rows[0]) {
+        setRevealedCodes((current) => ({ ...current, [coupon.id]: rows[0] }));
+        setNotice(`Code viewed for ${coupon.brand} and logged in history.`);
+      } else {
+        setError('No secret record found for this coupon.');
+      }
+    }
+    setBusy(null);
+  };
+
+  const markRemoved = async (coupon: AllCouponRow) => {
+    if (!supabase) return;
+    setBusy(coupon.id);
+    setError(null);
+    setNotice(null);
+    const { error: rpcError } = await supabase.rpc('admin_mark_coupon_removed', {
+      p_coupon_id: coupon.id,
+      p_reason: null,
+    });
+    if (rpcError) {
+      setError(rpcError.message);
+    } else {
+      setNotice(`Marked "${coupon.brand}" as removed.`);
+      await Promise.all([loadAllCoupons(), loadCommonCoupons()]);
+    }
+    setBusy(null);
+  };
+
+  const restoreCoupon = async (coupon: AllCouponRow) => {
+    if (!supabase) return;
+    setBusy(coupon.id);
+    setError(null);
+    setNotice(null);
+    const { error: rpcError } = await supabase.rpc('admin_restore_coupon', {
+      p_coupon_id: coupon.id,
+    });
+    if (rpcError) {
+      setError(rpcError.message);
+    } else {
+      setNotice(`Restored "${coupon.brand}" to approved.`);
+      await Promise.all([loadAllCoupons(), loadCommonCoupons()]);
+    }
+    setBusy(null);
+  };
+
+  const refundUnlock = async (unlockId: string) => {
+    if (!supabase || !historyTarget) return;
+    setBusy(unlockId);
+    setError(null);
+    setNotice(null);
+    const { error: rpcError } = await supabase.rpc('admin_refund_coupon_unlock', {
+      p_unlock_id: unlockId,
+    });
+    if (rpcError) {
+      setError(rpcError.message);
+    } else {
+      setNotice('Coins refunded once and unlock closed.');
+      await Promise.all([openHistory(historyTarget), loadUsers()]);
+    }
+    setBusy(null);
+  };
+
+  const openEditDetails = (coupon: AllCouponRow) => {
+    setError(null);
+    setEditTarget(coupon);
+    setEditForm({
+      brand: coupon.brand,
+      category: coupon.category,
+      discount_text: coupon.discount_text,
+      min_order: coupon.min_order ?? '',
+      terms: coupon.terms,
+      where_to_use: coupon.where_to_use ?? '',
+      source: coupon.source ?? '',
+      offer_type: coupon.offer_type ?? '',
+      expires_on: coupon.expires_on ?? '',
+      has_no_expiry: coupon.has_no_expiry,
+    });
+  };
+
+  const saveEditDetails = async () => {
+    if (!supabase || !editTarget) return;
+    setBusy(editTarget.id);
+    setError(null);
+    setNotice(null);
+    const { error: rpcError } = await supabase.rpc('admin_update_coupon_details', {
+      p_coupon_id: editTarget.id,
+      p_brand: editForm.brand,
+      p_category: editForm.category,
+      p_discount_text: editForm.discount_text,
+      p_min_order: editForm.min_order || null,
+      p_terms: editForm.terms,
+      p_where_to_use: editForm.where_to_use,
+      p_source: editForm.source || null,
+      p_offer_type: editForm.offer_type || null,
+      p_expires_on: editForm.has_no_expiry ? null : (editForm.expires_on || null),
+      p_has_no_expiry: editForm.has_no_expiry,
+    });
+    if (rpcError) {
+      setError(rpcError.message);
+    } else {
+      setNotice(`Updated details for "${editForm.brand.trim()}".`);
+      setEditTarget(null);
+      await loadAllCoupons();
+    }
+    setBusy(null);
   };
 
   const setUserBlock = async (target: AdminUser, blocked: boolean) => {
@@ -165,21 +415,18 @@ export function AdminPage() {
 
   const removeCommonCoupon = async (coupon: CommonAdminCoupon) => {
     if (!supabase) return;
-    const reason = (removeReason[coupon.id] ?? '').trim();
-    if (!reason) {
-      setError('Enter a reason to remove this Common coupon.');
-      return;
-    }
     setBusy(coupon.id);
     setError(null);
+    setNotice(null);
     const { error: rpcError } = await supabase.rpc('admin_remove_common_coupon', {
       p_coupon_id: coupon.id,
-      p_reason: reason,
+      p_reason: null,
     });
     if (rpcError) setError(rpcError.message);
     else {
       setCommonCoupons((current) => current.filter((item) => item.id !== coupon.id));
-      setRemoveReason((current) => ({ ...current, [coupon.id]: '' }));
+      setNotice(`Removed "${coupon.brand}" Common coupon.`);
+      await loadAllCoupons();
     }
     setBusy(null);
   };
@@ -198,6 +445,7 @@ export function AdminPage() {
   useEffect(() => { if (configured && user && isAdmin) void loadUsers(); }, [configured, user, isAdmin]);
 
   useEffect(() => { if (configured && user && isAdmin) void load(); }, [configured, user, isAdmin]);
+  useEffect(() => { if (configured && user && isAdmin) void loadAllCoupons(); }, [configured, user, isAdmin, allSearch, allStatus, allKind, allTier]);
 
   const review = async (coupon: PendingCoupon, decision: 'approved' | 'rejected') => {
     if (!supabase) return;
@@ -282,7 +530,40 @@ export function AdminPage() {
       </div>
 
       {error ? <div className="rounded-[6px] border border-danger/30 bg-danger-soft px-4 py-3 text-[14px] text-danger" role="alert">{error}</div> : null}
+      {notice ? <div className="rounded-[6px] border border-success/30 bg-success-soft px-4 py-3 text-[14px] text-success" role="status">{notice}</div> : null}
 
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Admin sections">
+        {([
+          { id: 'pending', label: `Pending (${items.length})` },
+          { id: 'all', label: `All coupons (${allCoupons.length})` },
+          { id: 'reports', label: `Proof reports (${reports.length})` },
+          { id: 'common', label: `Active Common (${commonCoupons.length})` },
+          { id: 'users', label: `Users (${users.length})` },
+        ] as const).map((tab) => (
+          <Button
+            key={tab.id}
+            type="button"
+            variant="ghost"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => {
+              setActiveTab(tab.id);
+              setError(null);
+              setNotice(null);
+            }}
+            className={[
+              'rounded-full border-2 px-4 py-2 text-[14px] font-bold',
+              activeTab === tab.id
+                ? 'border-tomato bg-tomato-soft text-tomato hover:bg-tomato-soft'
+                : 'border-line bg-paper text-ink-muted hover:border-line-dark hover:bg-paper',
+            ].join(' ')}
+          >
+            {tab.label}
+          </Button>
+        ))}
+      </div>
+
+      {activeTab === 'users' ? (
       <section className="rounded-[8px] border-2 border-line-dark bg-paper p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-heading text-[20px] font-bold text-ink">Users</h2>
@@ -308,7 +589,9 @@ export function AdminPage() {
           </div>
         )}
       </section>
+      ) : null}
 
+      {activeTab === 'common' ? (
       <section className="rounded-[8px] border-2 border-line-dark bg-paper p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-heading text-[20px] font-bold text-ink">Active Common coupons</h2>
@@ -334,13 +617,6 @@ export function AdminPage() {
                   </span>
                 </div>
                 <div className="mt-3 flex flex-wrap justify-end gap-2">
-                  <input
-                    value={removeReason[coupon.id] ?? ''}
-                    onChange={(event) => setRemoveReason((current) => ({ ...current, [coupon.id]: event.target.value }))}
-                    placeholder="Reason for removal"
-                    aria-label={`Reason for removing ${coupon.brand} Common coupon`}
-                    className="min-w-[220px] flex-1 rounded-[6px] border-2 border-line bg-paper px-3 py-2 text-[14px]"
-                  />
                   <Button type="button" variant="danger" disabled={busy === coupon.id} onClick={() => void removeCommonCoupon(coupon)}>Remove Common coupon</Button>
                 </div>
               </article>
@@ -348,7 +624,141 @@ export function AdminPage() {
           </div>
         )}
       </section>
+      ) : null}
 
+      {activeTab === 'all' ? (
+      <section className="rounded-[8px] border-2 border-line-dark bg-paper p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-[20px] font-bold text-ink">All coupons</h2>
+            <p className="mt-1 text-[13px] text-ink-muted">Current and past coupons. Coupons are never deleted — mark removed or restore if never unlocked.</p>
+          </div>
+          <Button type="button" variant="secondary" onClick={() => void loadAllCoupons()} disabled={allCouponsLoading}>Refresh</Button>
+        </div>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <input
+            value={allSearch}
+            onChange={(e) => setAllSearch(e.target.value)}
+            placeholder="Search brand, offer, terms, sharer"
+            aria-label="Search all coupons"
+            className="rounded-[6px] border-2 border-line bg-cream px-3 py-2 text-[14px] sm:col-span-2 lg:col-span-1"
+          />
+          <select
+            value={allStatus}
+            onChange={(e) => setAllStatus(e.target.value)}
+            aria-label="Filter by status"
+            className="rounded-[6px] border-2 border-line bg-cream px-3 py-2 text-[14px]"
+          >
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="reserved">Reserved</option>
+            <option value="unlocked">Unlocked</option>
+            <option value="closed">Closed</option>
+            <option value="expired">Expired</option>
+            <option value="rejected">Rejected</option>
+            <option value="removed">Removed</option>
+          </select>
+          <select
+            value={allKind}
+            onChange={(e) => setAllKind(e.target.value)}
+            aria-label="Filter by kind"
+            className="rounded-[6px] border-2 border-line bg-cream px-3 py-2 text-[14px]"
+          >
+            <option value="all">All kinds</option>
+            <option value="protected">Protected</option>
+            <option value="common">Common</option>
+          </select>
+          <select
+            value={allTier}
+            onChange={(e) => setAllTier(e.target.value)}
+            aria-label="Filter by tier"
+            className="rounded-[6px] border-2 border-line bg-cream px-3 py-2 text-[14px]"
+          >
+            <option value="all">All tiers</option>
+            <option value="normal">Normal</option>
+            <option value="premium">Premium</option>
+          </select>
+        </div>
+
+        {allCouponsLoading ? (
+          <p className="mt-4 text-[14px] text-ink-muted">Loading coupons…</p>
+        ) : allCoupons.length === 0 ? (
+          <p className="mt-4 text-[14px] text-ink-muted">No coupons match these filters.</p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {allCoupons.map((c) => {
+              const revealed = revealedCodes[c.id];
+              return (
+                <article key={c.id} className="rounded-[6px] border border-line bg-cream p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-heading text-[18px] font-bold text-ink">{c.brand} · <span className="text-tomato">{c.discount_text}</span></p>
+                      <p className="mt-1 text-[13px] text-ink-muted">
+                        {c.category} · Sharer: {c.sharer_name ?? 'Unknown'} · Expires: {formatDate(c.expires_on, c.has_no_expiry)}
+                      </p>
+                      <p className="mt-1 text-[13px] text-ink-muted">
+                        Where to use: {c.where_to_use || 'Not provided'} · Unlocks: {c.unlock_count} · Created: {new Date(c.created_at).toLocaleDateString('en-IN')}
+                      </p>
+                      {c.rejection_reason ? (
+                        <p className="mt-1 text-[13px] text-danger">Rejection reason: {c.rejection_reason}</p>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em]">
+                      <span className="rounded-full border border-line-dark bg-paper px-2.5 py-1 text-ink">{c.status}</span>
+                      <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-ink-muted">{c.coupon_kind}</span>
+                      <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-ink-muted">{c.tier}</span>
+                    </div>
+                  </div>
+
+                  {revealed ? (
+                    <div className="mt-3 space-y-2 rounded-[6px] border border-marigold bg-marigold-soft p-3">
+                      <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#5a3e00]">Revealed code (logged)</p>
+                      <CopyValue label="Coupon code" value={revealed.code} mono />
+                      {revealed.pin?.trim() ? <CopyValue label="PIN" value={revealed.pin.trim()} mono /> : null}
+                      {revealed.redeem_link?.trim() ? <CopyValue label="Redemption link" value={revealed.redeem_link.trim()} fullText={revealed.redeem_link.trim()} shorten /> : null}
+                    </div>
+                  ) : null}
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button type="button" variant="secondary" disabled={busy === c.id} onClick={() => void openHistory(c)}>History</Button>
+                    <Button type="button" variant="secondary" disabled={busy === c.id} onClick={() => openEditDetails(c)}>Edit details</Button>
+                    <Button type="button" variant="secondary" disabled={busy === c.id} onClick={() => void revealCode(c)}>
+                      {revealed ? 'Hide code' : 'Show code'}
+                    </Button>
+                    {c.status !== 'removed' && c.status !== 'closed' ? (
+                      <Button
+                        type="button"
+                        variant="danger"
+                        disabled={busy === c.id}
+                        onClick={() => void markRemoved(c)}
+                      >
+                        Mark removed
+                      </Button>
+                    ) : c.status === 'removed' ? (
+                      <Button
+                        type="button"
+                        variant="success"
+                        disabled={busy === c.id || c.has_been_unlocked}
+                        title={c.has_been_unlocked ? 'Cannot restore: coupon was already unlocked' : 'Restore coupon to approved'}
+                        onClick={() => void restoreCoupon(c)}
+                      >
+                        Restore
+                      </Button>
+                    ) : null}
+                  </div>
+                  {c.status === 'removed' && c.has_been_unlocked ? (
+                    <p className="mt-2 text-[12px] text-ink-muted">Restore disabled because this coupon has already been unlocked.</p>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+      ) : null}
+
+      {activeTab === 'reports' ? (
       <section className="rounded-[8px] border-2 border-line-dark bg-paper p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-heading text-[20px] font-bold text-ink">Proof reports</h2>
@@ -382,6 +792,10 @@ export function AdminPage() {
           </div>
         )}
       </section>
+      ) : null}
+
+      {activeTab === 'pending' ? (
+      <>
 
       {loading ? (
         <div className="rounded-[8px] border-2 border-line bg-paper px-6 py-10 text-center text-[15px] text-ink-muted">Loading pending coupons…</div>
@@ -532,6 +946,184 @@ export function AdminPage() {
           ))}
         </div>
       )}
+      </>
+      ) : null}
+
+      <Modal
+        open={Boolean(editTarget)}
+        title={`Edit coupon: ${editTarget?.brand ?? ''}`}
+        onClose={() => setEditTarget(null)}
+        actions={(
+          <>
+            <Button variant="secondary" onClick={() => setEditTarget(null)}>Cancel</Button>
+            <Button disabled={!editTarget || busy === editTarget.id} onClick={() => void saveEditDetails()}>
+              {editTarget && busy === editTarget.id ? 'Saving…' : 'Save changes'}
+            </Button>
+          </>
+        )}
+      >
+        <div className="space-y-3 text-[14px]">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="edit-brand" className="mb-1 block text-[12px] font-semibold text-ink">Brand</label>
+              <input id="edit-brand" value={editForm.brand} onChange={(e) => setEditForm((f) => ({ ...f, brand: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2" />
+            </div>
+            <div>
+              <label htmlFor="edit-category" className="mb-1 block text-[12px] font-semibold text-ink">Category</label>
+              <select id="edit-category" value={editForm.category} onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2">
+                {CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label htmlFor="edit-discount" className="mb-1 block text-[12px] font-semibold text-ink">Offer details</label>
+            <input id="edit-discount" value={editForm.discount_text} onChange={(e) => setEditForm((f) => ({ ...f, discount_text: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="edit-min-order" className="mb-1 block text-[12px] font-semibold text-ink">Minimum order</label>
+              <input id="edit-min-order" value={editForm.min_order} onChange={(e) => setEditForm((f) => ({ ...f, min_order: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2" />
+            </div>
+            <div>
+              <label htmlFor="edit-where" className="mb-1 block text-[12px] font-semibold text-ink">Where to use</label>
+              <input id="edit-where" value={editForm.where_to_use} onChange={(e) => setEditForm((f) => ({ ...f, where_to_use: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2" />
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="edit-source" className="mb-1 block text-[12px] font-semibold text-ink">Source</label>
+              <select id="edit-source" value={editForm.source} onChange={(e) => setEditForm((f) => ({ ...f, source: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2">
+                <option value="">Not specified</option>
+                <option value="Google Pay">Google Pay</option>
+                <option value="PhonePe">PhonePe</option>
+                <option value="Paytm">Paytm</option>
+                <option value="Amazon">Amazon</option>
+                <option value="Brand/Store">Brand/Store</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="edit-offer-type" className="mb-1 block text-[12px] font-semibold text-ink">Offer type</label>
+              <select id="edit-offer-type" value={editForm.offer_type} onChange={(e) => setEditForm((f) => ({ ...f, offer_type: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2">
+                <option value="">Not specified</option>
+                <option value="Discount">Discount</option>
+                <option value="Fixed price">Fixed price</option>
+                <option value="Free item">Free item</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label htmlFor="edit-terms" className="mb-1 block text-[12px] font-semibold text-ink">Terms</label>
+            <textarea id="edit-terms" rows={3} value={editForm.terms} onChange={(e) => setEditForm((f) => ({ ...f, terms: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2" />
+          </div>
+          <div>
+            <label htmlFor="edit-expiry" className="mb-1 block text-[12px] font-semibold text-ink">Expiry date</label>
+            <input
+              id="edit-expiry"
+              type="date"
+              disabled={editForm.has_no_expiry}
+              value={editForm.has_no_expiry ? '' : editForm.expires_on}
+              onChange={(e) => setEditForm((f) => ({ ...f, expires_on: e.target.value }))}
+              className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2 disabled:opacity-60"
+            />
+            <label className="mt-2 flex items-center gap-2 text-[13px] text-ink-muted">
+              <input
+                type="checkbox"
+                checked={editForm.has_no_expiry}
+                onChange={(e) => setEditForm((f) => ({ ...f, has_no_expiry: e.target.checked, expires_on: e.target.checked ? '' : f.expires_on }))}
+                className="h-4 w-4 accent-[#c93a2b]"
+              />
+              No expiry
+            </label>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={Boolean(historyTarget)}
+        title={`History: ${historyTarget?.brand ?? ''}`}
+        onClose={() => {
+          setHistoryTarget(null);
+          setHistoryData(null);
+        }}
+      >
+        {historyLoading ? (
+          <p className="text-[14px] text-ink-muted">Loading history…</p>
+        ) : !historyData ? (
+          <p className="text-[14px] text-ink-muted">No history available.</p>
+        ) : (
+          <div className="max-h-[60vh] space-y-5 overflow-y-auto pr-1 text-[14px]">
+            <section>
+              <h3 className="font-heading text-[14px] font-bold uppercase tracking-[0.06em] text-ink">Unlocks ({historyData.unlocks.length})</h3>
+              {historyData.unlocks.length === 0 ? (
+                <p className="mt-2 text-[13px] text-ink-muted">Never unlocked.</p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {historyData.unlocks.map((u) => {
+                    const canRefund = u.coins_paid > 0
+                      && (u.report_status === 'none' || u.report_status === 'not_used')
+                      && !u.closed_at
+                      && !u.refunded;
+                    return (
+                      <li key={u.id} className="rounded-[6px] border border-line bg-cream p-3">
+                        <p className="font-semibold text-ink">{u.receiver_name ?? 'Unknown'} · {u.method === 'coins' ? `${u.coins_paid} coins` : 'Test ad'}</p>
+                        <p className="mt-0.5 text-[12px] text-ink-muted">
+                          Report: {u.report_status} · Decision: {u.decision ?? 'open'} · {new Date(u.created_at).toLocaleString('en-IN')}
+                        </p>
+                        {u.refunded ? <p className="mt-1 text-[12px] font-semibold text-success">Refunded</p> : null}
+                        {canRefund ? (
+                          <Button
+                            type="button"
+                            variant="danger"
+                            className="mt-2 min-h-9 px-3 py-1 text-[12px]"
+                            disabled={busy === u.id}
+                            onClick={() => void refundUnlock(u.id)}
+                          >
+                            Refund {u.coins_paid} coins (once)
+                          </Button>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            <section>
+              <h3 className="font-heading text-[14px] font-bold uppercase tracking-[0.06em] text-ink">Admin actions ({historyData.admin_actions.length})</h3>
+              {historyData.admin_actions.length === 0 ? (
+                <p className="mt-2 text-[13px] text-ink-muted">No admin actions recorded yet.</p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {historyData.admin_actions.map((a) => (
+                    <li key={a.id} className="rounded-[6px] border border-line bg-cream p-3">
+                      <p className="font-semibold text-ink">{a.action.replaceAll('_', ' ')}</p>
+                      <p className="mt-0.5 text-[12px] text-ink-muted">{a.admin_name ?? 'Admin'} · {new Date(a.created_at).toLocaleString('en-IN')}</p>
+                      {a.note ? <p className="mt-1 text-[13px] text-ink">{a.note}</p> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section>
+              <h3 className="font-heading text-[14px] font-bold uppercase tracking-[0.06em] text-ink">Coin transactions ({historyData.coin_transactions.length})</h3>
+              {historyData.coin_transactions.length === 0 ? (
+                <p className="mt-2 text-[13px] text-ink-muted">No coin transactions linked to this coupon.</p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {historyData.coin_transactions.map((tx) => (
+                    <li key={tx.id} className="rounded-[6px] border border-line bg-cream p-3">
+                      <p className="font-semibold text-ink">{tx.user_name ?? 'User'} · {tx.amount > 0 ? `+${tx.amount}` : tx.amount} coins</p>
+                      <p className="mt-0.5 text-[12px] text-ink-muted">{tx.reason} · {new Date(tx.created_at).toLocaleString('en-IN')}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

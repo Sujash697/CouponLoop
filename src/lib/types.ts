@@ -10,7 +10,8 @@ export type CouponStatus =
   | 'reserved'
   | 'unlocked'
   | 'expired'
-  | 'closed';
+  | 'closed'
+  | 'removed';
 
 export type ReportStatus = 'none' | 'not_used' | 'worked' | 'failed' | 'expired';
 

@@ -52,6 +52,7 @@ function statusLabel(status: string) {
     unlocked: 'Unlocked',
     expired: 'Expired',
     closed: 'Closed',
+    removed: 'Closed',
   };
   return labels[status] ?? status;
 }

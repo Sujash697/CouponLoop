@@ -72,6 +72,16 @@ export function CouponDetailsPage() {
     return () => { active = false; };
   }, [configured, id]);
 
+  useEffect(() => {
+    return () => {
+      testAdProvider.cancel();
+      if (adTickHandler.current) {
+        window.removeEventListener('couponloop:test-ad-tick', adTickHandler.current);
+        adTickHandler.current = null;
+      }
+    };
+  }, []);
+
   const startUnlock = async () => {
     if (unlocking) return;
     setError(null);
@@ -193,7 +203,7 @@ export function CouponDetailsPage() {
         }
         setAdError(unavailableMessage);
         setAdOpen(false);
-        if (!commonUnlockReady) void cancelUnlock();
+        void cancelUnlock();
       },
     );
   };

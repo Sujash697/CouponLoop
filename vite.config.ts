@@ -9,7 +9,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'pwa-192.png', 'pwa-512.png'],
       manifest: {
         name: 'CouponLoop',
@@ -40,8 +40,13 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Activate new deployments immediately and drop old precached bundles.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         // Never cache API calls or storage (coupon codes/screenshots are private).
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/assets\//],
         runtimeCaching: [],
       },
     }),
