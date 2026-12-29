@@ -78,7 +78,7 @@ export function Layout() {
         </div>
       ) : null}
 
-      <header className="relative z-10 border-b-2 border-line bg-paper">
+      <header className="relative z-50 border-b-2 border-line bg-paper">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-3 px-4 py-3 sm:px-6">
           <NavLink to="/" className="flex min-w-0 items-center gap-2.5 no-underline sm:gap-3">
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-tomato bg-tomato-soft font-heading text-[18px] font-extrabold text-tomato sm:h-11 sm:w-11 sm:text-[22px]" aria-hidden="true">
