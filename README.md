@@ -31,7 +31,7 @@
   <img src="https://img.shields.io/github/v/release/Sujash697/CouponLoop?style=flat-square&label=Latest%20Release&color=C8372D" alt="Latest release" />
 </a>
 <a href="https://github.com/Sujash697/CouponLoop/releases/latest">
-  <img src="https://img.shields.io/badge/Target-Android%2016%20(API%2036)-1F5C46?style=flat-square" alt="Target Android 16" />
+  <img src="https://img.shields.io/badge/Android-7.0%2B-1F5C46?style=flat-square" alt="Android 7.0 and up" />
 </a>
 <a href="https://couponloop.pages.dev/">
   <img src="https://img.shields.io/badge/Cost-%E2%82%B90%20Free-F2B134?style=flat-square&labelColor=2A1B14" alt="Free" />
