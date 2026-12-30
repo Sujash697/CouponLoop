@@ -1,6 +1,8 @@
 // CouponLoop: scheduled screenshot retention cleanup.
 // Deploy as a Supabase Edge Function and schedule it daily.
-// The SERVICE_ROLE_KEY secret must exist only in Supabase secrets, never in VITE_ env vars.
+// Set the custom secret SERVICE_ROLE_KEY only in Supabase secrets
+// (never in VITE_ env vars, Cloudflare Pages, or GitHub).
+// Note: Supabase reserves the SUPABASE_ prefix for built-in env vars.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.121.0';
 
@@ -9,7 +11,10 @@ const serviceRoleKey = Deno.env.get('SERVICE_ROLE_KEY');
 
 Deno.serve(async () => {
   if (!supabaseUrl || !serviceRoleKey) {
-    return new Response('Missing server configuration', { status: 500 });
+    return new Response(
+      JSON.stringify({ error: 'Missing server configuration (SUPABASE_URL or SERVICE_ROLE_KEY)' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } },
+    );
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -17,7 +22,13 @@ Deno.serve(async () => {
   });
 
   // Expire dated coupons. No-expiry coupons are deliberately excluded.
-  await admin.rpc('expire_coupons');
+  const { data: expiredCount, error: expireError } = await admin.rpc('expire_coupons');
+  if (expireError) {
+    return new Response(
+      JSON.stringify({ error: `expire_coupons failed: ${expireError.message}` }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } },
+    );
+  }
 
   const cutoff = new Date();
   cutoff.setUTCDate(cutoff.getUTCDate() - 30);
@@ -65,10 +76,19 @@ Deno.serve(async () => {
 
   const uniquePaths = [...new Set(removablePaths)].slice(0, 500);
   if (uniquePaths.length > 0) {
-    await admin.storage.from('coupon-screenshots').remove(uniquePaths);
+    const { error: removeError } = await admin.storage
+      .from('coupon-screenshots')
+      .remove(uniquePaths);
+    if (removeError) {
+      return new Response(
+        JSON.stringify({ error: `storage cleanup failed: ${removeError.message}`, expired: expiredCount ?? 0 }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
   }
 
-  return new Response(JSON.stringify({ removed: uniquePaths.length }), {
-    headers: { 'Content-Type': 'application/json' },
-  });
+  return new Response(
+    JSON.stringify({ expired: expiredCount ?? 0, removed: uniquePaths.length }),
+    { headers: { 'Content-Type': 'application/json' } },
+  );
 });

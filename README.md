@@ -48,15 +48,17 @@ Never put the Supabase service-role key in a `VITE_*` variable or in browser cod
 1. Create the project and run migrations in numeric order:
    - `supabase/migrations/0001_phase2_schema.sql`
    - `0002` through `0010`
-   - `0012_public_previews.sql` (allows anonymous, safe preview browsing)
+   - **Skip `0011_reset_app_data.sql`** (it is a destructive reset script and omits RLS/policies/indexes)
+   - `0012_public_previews.sql` through `0018_ensure_rls_and_indexes.sql`
 2. Create/confirm the private bucket `coupon-screenshots`.
 3. Enable Google provider in Supabase Authentication.
 4. Set local URL configuration:
    - Site URL: `http://localhost:5173`
    - Redirect URL: `http://localhost:5173/**`
 5. Set your admin profile role manually in the database using SQL, and confirm the profile row is `admin`.
+6. Optional: run `supabase/tests/verify_rules.sql` in SQL Editor (read-only checks) to confirm RLS, policies, indexes, constraints, and function permissions.
 
-No migration should be run again unless a migration change is specifically needed.
+No migration should be run again unless a migration change is specifically needed. Never re-run `0011_reset_app_data.sql`.
 
 ## Tests
 
@@ -152,10 +154,10 @@ supabase login
 supabase link --project-ref YOUR_PROJECT_REF
 ```
 
-3. Set the service-role secret only in Supabase secrets:
+3. Set the service-role secret only in Supabase secrets (note: Supabase reserves the `SUPABASE_` prefix, so the function reads `SERVICE_ROLE_KEY`):
 
 ```bash
-supabase secrets set SUPABASE_SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
+supabase secrets set SERVICE_ROLE_KEY=YOUR_SERVICE_ROLE_KEY
 ```
 
 4. Deploy the function:

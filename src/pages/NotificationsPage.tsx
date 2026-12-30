@@ -49,6 +49,7 @@ export function NotificationsPage() {
     if (!supabase) return;
     await supabase.rpc('mark_notification_read', { p_notification_id: id });
     setItems((current) => current.map((item) => item.id === id ? { ...item, is_read: true } : item));
+    window.dispatchEvent(new CustomEvent('couponloop:notifications-updated'));
   };
 
   if (!configured) return <p className="text-[15px] text-ink-muted">Connect Supabase to see notifications.</p>;

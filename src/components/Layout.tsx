@@ -6,6 +6,8 @@ import { CursorLight } from './CursorLight';
 import { SeasonalAtmosphere } from './SeasonalAtmosphere';
 import { GuestSignInBanner } from './SignInPrompt';
 import { useAuth } from '../features/auth/useAuth';
+import { supabase } from '../lib/supabase';
+import { useLiveRefresh } from '../lib/useLiveRefresh';
 import type { InstallPromptEvent } from '../lib/installPrompt';
 
 const navItems = [
@@ -23,6 +25,31 @@ export function Layout() {
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const loadUnreadCount = async () => {
+    const client = supabase;
+    if (!configured || !client || !user) {
+      setUnreadCount(0);
+      return;
+    }
+    const { count, error } = await client
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('is_read', false);
+    if (!error) setUnreadCount(count ?? 0);
+  };
+
+  useEffect(() => {
+    void loadUnreadCount();
+    const onUpdated = () => void loadUnreadCount();
+    window.addEventListener('couponloop:notifications-updated', onUpdated);
+    return () => window.removeEventListener('couponloop:notifications-updated', onUpdated);
+  }, [configured, user]);
+
+  useLiveRefresh(() => {
+    void loadUnreadCount();
+  }, Boolean(configured && user));
 
   useEffect(() => {
     setMenuOpen(false);
@@ -149,11 +176,16 @@ export function Layout() {
                     : 'border-line bg-cream text-ink-muted hover:border-line-dark hover:text-ink',
                 ].join(' ')
               }
-              aria-label="Notifications"
-              title="Notifications"
+              aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+              title={unreadCount > 0 ? `${unreadCount} unread` : 'Notifications'}
             >
               <BellIcon />
-              {user ? <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-tomato sm:right-1.5 sm:top-1.5" aria-label="New notifications" /> : null}
+              {user && unreadCount > 0 ? (
+                <span
+                  className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-tomato sm:right-1.5 sm:top-1.5"
+                  aria-hidden="true"
+                />
+              ) : null}
             </NavLink>
 
             <div
