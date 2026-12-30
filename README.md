@@ -17,7 +17,7 @@
   <img src="https://img.shields.io/badge/DOWNLOAD_ANDROID_APK-v1.0.0_BETA-1F5C46?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" />
 </a>
 &nbsp;
-<a href="https://github.com/Sujash697/CouponLoop">
+<a href="https://couponloop.pages.dev/">
   <img src="https://img.shields.io/badge/WEB_APP_PWA-LIVE-C8372D?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Web App" />
 </a>
 &nbsp;
@@ -42,7 +42,7 @@
 | Platform | Status | Download / Access |
 |---|---|---|
 | **Android App (APK Beta)** | `v1.0.0` | [**Download `CouponLoop-v1.0.0.apk`**](https://github.com/Sujash697/CouponLoop/releases/latest) |
-| **Web App / PWA** | `Live` | Open in Chrome or Safari → **Add to Home Screen** |
+| **Web App / PWA** | `Live` | [**Open `couponloop.pages.dev`**](https://couponloop.pages.dev/) *(install via Add to Home Screen)* |
 | **Google Play Store** | `Planned` | Coming after closed testing & final legal review |
 
 > **Updating later?** Download the newer APK from **Releases** and tap **Update** — Android keeps your account signed in automatically.
