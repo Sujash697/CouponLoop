@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" width="960" height="280" role="img" aria-label="CouponLoop — Unused coupon? Pass it on.">
+  <defs>
+    <style>
+      @keyframes floatSlow {
+        0%, 100% { transform: translateY(0px) rotate(-2deg); }
+        50% { transform: translateY(-9px) rotate(2deg); }
+      }
+      @keyframes floatCoin {
+        0%, 100% { transform: translateY(0px) rotate(-6deg); }
+        50% { transform: translateY(-12px) rotate(6deg); }
+      }
+      @keyframes dashMarch {
+        to { stroke-dashoffset: -48; }
+      }
+      @keyframes fadeUp {
+        0% { opacity: 0; transform: translateY(10px); }
+        100% { opacity: 1; transform: translateY(0px); }
+      }
+      @keyframes pulseDot {
+        0%, 100% { opacity: 1; r: 5; }
+        50% { opacity: 0.45; r: 7; }
+      }
+      .logo-float { animation: floatSlow 3.8s ease-in-out infinite; transform-origin: 120px 140px; }
+      .coin-float { animation: floatCoin 3.2s ease-in-out infinite; transform-origin: 830px 115px; }
+      .ticket-dash { animation: dashMarch 1.8s linear infinite; }
+      .title-in { animation: fadeUp 0.7s ease-out both; }
+      .sub-in { animation: fadeUp 0.9s ease-out 0.15s both; }
+      .pill-in { animation: fadeUp 1.0s ease-out 0.3s both; }
+      .live-dot { animation: pulseDot 1.8s ease-in-out infinite; }
+    </style>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#2A1B14" flood-opacity="0.12" />
+    </filter>
+  </defs>
+
+  <!-- Warm paper ticket card with side cutouts -->
+  <path fill="#FBF5EA" stroke="#D8C7AE" stroke-width="2.5"
+        d="M28 12 H932 A16 16 0 0 1 948 28 V116 A24 24 0 0 0 948 164 V252 A16 16 0 0 1 932 268 H28 A16 16 0 0 1 12 252 V164 A24 24 0 0 0 12 116 V28 A16 16 0 0 1 28 12 Z" />
+
+  <!-- Subtle top accent bar (tomato, marigold, green) -->
+  <rect x="28" y="13" width="300" height="7" rx="3.5" fill="#C8372D" />
+  <rect x="336" y="13" width="290" height="7" rx="3.5" fill="#F2B134" />
+  <rect x="634" y="13" width="298" height="7" rx="3.5" fill="#1F5C46" />
+
+  <!-- Marching perforated tear line near bottom -->
+  <line x1="48" y1="230" x2="912" y2="230"
+        stroke="#C9B99F" stroke-width="2.5" stroke-linecap="round"
+        stroke-dasharray="10 14" class="ticket-dash" />
+
+  <!-- Official CouponLoop torn-ticket logo (floating) -->
+  <g class="logo-float" filter="url(#softShadow)">
+    <g transform="translate(56, 70) scale(0.26)">
+      <rect width="512" height="512" rx="112" fill="#FFFDF8" stroke="#D8C7AE" stroke-width="8" />
+      <path fill="#C8372D" d="M440.0 256.0 A184 184 0 1 1 249.6 72.1 L250.3 92.1 L261.0 112.1 L251.7 132.1 L252.6 160.1 A96 96 0 1 0 352.0 256.0 L372.0 256.0 L391.7 265.5 L412.0 256.0 Z" />
+      <path fill="none" stroke="#FFFDF8" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 26" d="M391.8 289.9 A140 140 0 1 1 217.4 121.4" />
+      <path fill="#F2B134" d="M329.8 64.0 A184 184 0 0 1 445.9 176.1 L427.1 182.9 L411.4 199.3 L389.5 196.6 L363.2 206.2 A96 96 0 0 0 302.6 147.7 L308.8 128.7 L323.9 112.9 L321.2 90.7 Z" />
+    </g>
+  </g>
+
+  <!-- Main Title -->
+  <g class="title-in">
+    <text x="220" y="106"
+          font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+          font-size="56" font-weight="800" fill="#2A1B14" letter-spacing="-1.2">
+      Coupon<tspan fill="#C8372D">Loop</tspan>
+    </text>
+  </g>
+
+  <!-- Subtitle -->
+  <g class="sub-in">
+    <text x="222" y="146"
+          font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+          font-size="23" font-weight="600" fill="#6B564A">
+      Unused coupon? Pass it on. Pick up real savings.
+    </text>
+  </g>
+
+  <!-- Status pills -->
+  <g class="pill-in">
+    <!-- Live pill -->
+    <rect x="222" y="168" width="174" height="36" rx="18" fill="#E3F0E8" stroke="#1F5C46" stroke-width="1.5" />
+    <circle cx="244" cy="186" r="5" fill="#1F5C46" class="live-dot" />
+    <text x="259" y="191"
+          font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+          font-size="14" font-weight="700" fill="#1F5C46">
+      Web + Android Live
+    </text>
+
+    <!-- Zero purple pill -->
+    <rect x="408" y="168" width="166" height="36" rx="18" fill="#FBF0C8" stroke="#D99A1B" stroke-width="1.5" />
+    <text x="427" y="191"
+          font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+          font-size="14" font-weight="700" fill="#5A3E00">
+      Free · ₹0 Beta
+    </text>
+
+    <!-- Protected pill -->
+    <rect x="586" y="168" width="150" height="36" rx="18" fill="#F6DFDB" stroke="#C8372D" stroke-width="1.5" />
+    <text x="606" y="191"
+          font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+          font-size="14" font-weight="700" fill="#C8372D">
+      APK v1.0.0
+    </text>
+  </g>
+
+  <!-- Floating marigold ₹ coin -->
+  <g class="coin-float" filter="url(#softShadow)">
+    <circle cx="830" cy="115" r="52" fill="#F2B134" stroke="#D99A1B" stroke-width="4" />
+    <circle cx="830" cy="115" r="40" fill="none" stroke="#D99A1B" stroke-width="2.5" stroke-dasharray="6 6" />
+    <text x="830" y="131" text-anchor="middle"
+          font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+          font-size="48" font-weight="800" fill="#2A1B14">₹</text>
+  </g>
+
+  <!-- Bottom micro label -->
+  <text x="480" y="253" text-anchor="middle"
+        font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+        font-size="13" font-weight="700" fill="#6B564A" letter-spacing="2">
+    PROTECTED  ·  COMMON  ·  SAME LOGIN &amp; COINS EVERYWHERE
+  </text>
+</svg>
