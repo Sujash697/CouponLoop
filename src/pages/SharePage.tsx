@@ -44,8 +44,9 @@ interface AutofillResponse {
     redeemLink: string;
   }>;
   codeHidden?: boolean;
-  remaining?: number;
-  limit?: number;
+  unlimited?: boolean;
+  remaining?: number | null;
+  limit?: number | null;
   error?: string;
 }
 
@@ -197,9 +198,11 @@ export function SharePage() {
         try {
           const ctx = (fnError as { context?: Response }).context;
           if (ctx) {
-            const body = (await ctx.json()) as { error?: string; remaining?: number; limit?: number };
+            const body = (await ctx.json()) as { error?: string; unlimited?: boolean; remaining?: number | null; limit?: number | null };
             if (body.error) friendly = body.error;
-            if (typeof body.remaining === 'number' && typeof body.limit === 'number') {
+            if (body.unlimited) {
+              setQuotaText('Unlimited auto-fills (admin)');
+            } else if (typeof body.remaining === 'number' && typeof body.limit === 'number') {
               setQuotaText(`${body.remaining} of ${body.limit} auto-fills left today`);
             }
           }
@@ -215,7 +218,9 @@ export function SharePage() {
         return;
       }
 
-      if (typeof data.remaining === 'number' && typeof data.limit === 'number') {
+      if (data.unlimited) {
+        setQuotaText('Unlimited auto-fills (admin)');
+      } else if (typeof data.remaining === 'number' && typeof data.limit === 'number') {
         setQuotaText(`${data.remaining} of ${data.limit} auto-fills left today`);
       }
 

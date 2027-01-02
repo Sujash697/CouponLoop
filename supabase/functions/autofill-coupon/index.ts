@@ -265,7 +265,16 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Could not verify auto-fill quota. Please type manually.' }, 500);
   }
 
-  const quota = quotaData as { allowed?: boolean; reason?: string; remaining?: number; limit?: number };
+  const quota = quotaData as {
+    allowed?: boolean;
+    unlimited?: boolean;
+    reason?: string;
+    remaining?: number | null;
+    limit?: number | null;
+  };
+  const quotaPayload = quota.unlimited
+    ? { unlimited: true, remaining: null, limit: null }
+    : { unlimited: false, remaining: quota.remaining ?? 0, limit: DAILY_LIMIT };
   if (!quota.allowed) {
     if (quota.reason === 'blocked') {
       return jsonResponse({ error: 'This account is blocked and cannot use auto-fill.' }, 403);
@@ -315,7 +324,7 @@ Deno.serve(async (req) => {
     });
   } catch {
     return jsonResponse(
-      { error: 'Could not reach auto-fill right now. You can type the details manually.', remaining: quota.remaining ?? 0, limit: DAILY_LIMIT },
+      { error: 'Could not reach auto-fill right now. You can type the details manually.', ...quotaPayload },
       502,
     );
   }
@@ -326,8 +335,7 @@ Deno.serve(async (req) => {
         error: geminiRes.status === 429
           ? 'Auto-fill is busy right now. Please try again in a minute or type manually.'
           : 'Auto-fill could not read this screenshot. Please type the details manually.',
-        remaining: quota.remaining ?? 0,
-        limit: DAILY_LIMIT,
+        ...quotaPayload,
       },
       502,
     );
@@ -348,8 +356,7 @@ Deno.serve(async (req) => {
     return jsonResponse(
       {
         error: 'Could not read clear details from this screenshot. Please type them manually.',
-        remaining: quota.remaining ?? 0,
-        limit: DAILY_LIMIT,
+        ...quotaPayload,
       },
       502,
     );
@@ -359,7 +366,6 @@ Deno.serve(async (req) => {
   return jsonResponse({
     fields,
     codeHidden,
-    remaining: quota.remaining ?? 0,
-    limit: DAILY_LIMIT,
+    ...quotaPayload,
   });
 });
