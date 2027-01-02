@@ -52,6 +52,17 @@ interface AutofillResponse {
 
 const ACCEPTED_SET = new Set<string>(LIMITS.ACCEPTED_IMAGE_TYPES);
 
+function isBareHomepageUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.pathname.replace(/\/+$/, '') === '' && !parsed.search;
+  } catch {
+    return false;
+  }
+}
+
 function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -104,6 +115,7 @@ export function SharePage() {
   const [terms, setTerms] = useState('');
   const [code, setCode] = useState('');
   const [pin, setPin] = useState('');
+  const [hasRedeemButton, setHasRedeemButton] = useState<'' | 'yes' | 'no'>('');
   const [redeemLink, setRedeemLink] = useState('');
 
   // Auto-fill UI state
@@ -239,7 +251,12 @@ export function SharePage() {
       if (!terms.trim() && f.terms) { setTerms(f.terms); marked.terms = true; filledCount += 1; }
       if (!code.trim() && f.code) { setCode(f.code); marked.code = true; filledCount += 1; }
       if (!pin.trim() && f.pin) { setPin(f.pin); marked.pin = true; filledCount += 1; }
-      if (!redeemLink.trim() && f.redeemLink) { setRedeemLink(f.redeemLink); marked.redeemLink = true; filledCount += 1; }
+      if (!redeemLink.trim() && f.redeemLink) {
+        setRedeemLink(f.redeemLink);
+        setHasRedeemButton('yes');
+        marked.redeemLink = true;
+        filledCount += 1;
+      }
 
       if (!expiresOn && !hasNoExpiry) {
         if (f.hasNoExpiry) {
@@ -314,6 +331,7 @@ export function SharePage() {
     setTerms('');
     setCode('');
     setPin('');
+    setHasRedeemButton('');
     setRedeemLink('');
     setAutoFilled({});
     setAutoFillRan(false);
@@ -384,6 +402,29 @@ export function SharePage() {
       document.getElementById('expiresOn')?.focus();
       return;
     }
+    if (!hasRedeemButton) {
+      setError('Choose whether this coupon has a "Redeem now" or "Shop now" button.');
+      document.getElementById('redeem-btn-yes')?.focus();
+      return;
+    }
+    if (hasRedeemButton === 'yes') {
+      const trimmedLink = redeemLink.trim();
+      if (!trimmedLink) {
+        setError('Paste the link from the coupon’s Redeem / Shop now button, or choose "No".');
+        document.getElementById('redeemLink')?.focus();
+        return;
+      }
+      try {
+        const parsed = new URL(trimmedLink);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          throw new Error('bad_protocol');
+        }
+      } catch {
+        setError('Enter a valid link starting with https:// or http://.');
+        document.getElementById('redeemLink')?.focus();
+        return;
+      }
+    }
 
     setSubmitting(true);
     try {
@@ -411,7 +452,7 @@ export function SharePage() {
         p_expires_on: hasNoExpiry ? null : expiresOn,
         p_code: code,
         p_pin: pin,
-        p_redeem_link: redeemLink,
+        p_redeem_link: hasRedeemButton === 'yes' ? redeemLink.trim() : '',
         p_screenshot_path: path,
         p_source: source,
         p_where_to_use: whereToUse,
@@ -820,42 +861,117 @@ export function SharePage() {
           />
         </Field>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field
-            label="PIN (if any)"
-            htmlFor="pin"
-            hint="Only if the coupon needs a PIN"
-            autoFilled={autoFilled.pin}
-          >
-            <input
-              id="pin"
-              name="pin"
-              type="text"
-              maxLength={100}
-              value={pin}
-              onChange={(e) => { setPin(e.target.value); clearAutoFilled('pin'); }}
-              placeholder="Optional"
-              className={inputClass}
-              autoComplete="off"
-            />
-          </Field>
-          <Field
-            label="Redemption link (if any)"
-            htmlFor="redeemLink"
-            hint="Only if the coupon is redeemed by link"
-            autoFilled={autoFilled.redeemLink}
-          >
-            <input
-              id="redeemLink"
-              name="redeemLink"
-              type="url"
-              maxLength={500}
-              value={redeemLink}
-              onChange={(e) => { setRedeemLink(e.target.value); clearAutoFilled('redeemLink'); }}
-              placeholder="https://..."
-              className={inputClass}
-            />
-          </Field>
+        <Field
+          label="PIN (if any)"
+          htmlFor="pin"
+          hint="Only if the coupon needs a PIN"
+          autoFilled={autoFilled.pin}
+        >
+          <input
+            id="pin"
+            name="pin"
+            type="text"
+            maxLength={100}
+            value={pin}
+            onChange={(e) => { setPin(e.target.value); clearAutoFilled('pin'); }}
+            placeholder="Optional"
+            className={inputClass}
+            autoComplete="off"
+          />
+        </Field>
+
+        <div
+          className={[
+            'rounded-[8px] border-2 p-4 transition-colors',
+            hasRedeemButton === '' && autoFillRan
+              ? 'border-marigold bg-marigold-soft/40'
+              : 'border-line bg-cream/70',
+          ].join(' ')}
+        >
+          <p className="text-[14px] font-bold text-ink">
+            Does this coupon have a “Redeem now” or “Shop now” button? <span className="text-tomato">*</span>
+          </p>
+          <p className="mt-1 text-[12px] text-ink-muted">
+            Many reward-app coupons only work on the page opened by that button.
+          </p>
+
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Does this coupon have a Redeem now or Shop now button?">
+            <button
+              id="redeem-btn-yes"
+              type="button"
+              role="radio"
+              aria-checked={hasRedeemButton === 'yes'}
+              onClick={() => {
+                setHasRedeemButton('yes');
+                setError(null);
+              }}
+              className={[
+                'min-h-[44px] rounded-[6px] border-2 px-4 py-2.5 text-left text-[13px] font-semibold transition-all',
+                hasRedeemButton === 'yes'
+                  ? 'border-tomato bg-tomato/10 text-ink shadow-[0_2px_0_0_rgba(201,58,43,0.18)]'
+                  : 'border-line-dark bg-paper text-ink-muted hover:border-ink hover:text-ink',
+              ].join(' ')}
+            >
+              <span className="block text-[14px] font-bold text-ink">Yes, it has a button</span>
+              <span className="block text-[12px] font-normal text-ink-muted">I’ll paste the link it opens</span>
+            </button>
+
+            <button
+              id="redeem-btn-no"
+              type="button"
+              role="radio"
+              aria-checked={hasRedeemButton === 'no'}
+              onClick={() => {
+                setHasRedeemButton('no');
+                setError(null);
+              }}
+              className={[
+                'min-h-[44px] rounded-[6px] border-2 px-4 py-2.5 text-left text-[13px] font-semibold transition-all',
+                hasRedeemButton === 'no'
+                  ? 'border-common-green bg-common-green/10 text-ink shadow-[0_2px_0_0_rgba(31,92,70,0.18)]'
+                  : 'border-line-dark bg-paper text-ink-muted hover:border-ink hover:text-ink',
+              ].join(' ')}
+            >
+              <span className="block text-[14px] font-bold text-ink">No, type code directly</span>
+              <span className="block text-[12px] font-normal text-ink-muted">Works in the app or checkout</span>
+            </button>
+          </div>
+
+          {hasRedeemButton === 'yes' ? (
+            <div className="mt-4">
+              <Field
+                label="Redeem button link"
+                htmlFor="redeemLink"
+                required
+                hint="Tap Redeem → open in browser → copy the link from the address bar and paste it here."
+                autoFilled={autoFilled.redeemLink}
+              >
+                <input
+                  id="redeemLink"
+                  name="redeemLink"
+                  type="url"
+                  required
+                  maxLength={500}
+                  value={redeemLink}
+                  onChange={(e) => { setRedeemLink(e.target.value); clearAutoFilled('redeemLink'); }}
+                  placeholder="https://..."
+                  className={[inputClass, missingHighlight(!redeemLink.trim())].join(' ')}
+                />
+              </Field>
+              {isBareHomepageUrl(redeemLink) ? (
+                <p className="mt-2 rounded-[6px] border border-marigold bg-marigold-soft px-3 py-2 text-[12px] font-medium text-[#5a3e00]">
+                  That looks like a homepage. If the Redeem button opens a specific offer page, paste that full page link instead.
+                </p>
+              ) : null}
+              <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
+                Don’t paste a personal account URL. Without the right redeem link, the code may fail for the receiver — and you won’t earn coins if it’s rejected or marked failed.
+              </p>
+            </div>
+          ) : hasRedeemButton === 'no' ? (
+            <p className="mt-3 text-[12px] text-ink-muted">
+              No link needed — the receiver will enter the code directly in the app or website.
+            </p>
+          ) : null}
         </div>
 
         <label className="flex items-start gap-3 rounded-[6px] border border-line bg-cream px-4 py-3 text-[14px] leading-relaxed text-ink">
@@ -867,7 +983,11 @@ export function SharePage() {
         </label>
 
         <div className="flex flex-col gap-3 border-t border-dashed border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[13px] text-ink-muted">You can submit up to {LIMITS.MAX_UPLOADS_PER_DAY} coupons per day.</p>
+          <p className="text-[13px] text-ink-muted">
+            {profile?.role === 'admin'
+              ? 'Admin account: unlimited coupon uploads per day.'
+              : `You can submit up to ${LIMITS.MAX_UPLOADS_PER_DAY} coupons per day.`}
+          </p>
           <Button type="submit" disabled={submitting}>
             {submitting ? 'Submitting…' : 'Submit for review'}
           </Button>

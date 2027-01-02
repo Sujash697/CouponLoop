@@ -473,8 +473,9 @@ export function MyCouponsPage() {
                 <input id="resub-pin" value={editForm.pin} onChange={(e) => setEditForm((f) => ({ ...f, pin: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2" autoComplete="off" />
               </div>
               <div>
-                <label htmlFor="resub-link" className="mb-1 block text-[12px] font-semibold text-ink">Redemption link (optional)</label>
-                <input id="resub-link" type="url" value={editForm.redeem_link} onChange={(e) => setEditForm((f) => ({ ...f, redeem_link: e.target.value }))} className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2" />
+                <label htmlFor="resub-link" className="mb-1 block text-[12px] font-semibold text-ink">Redeem button link (if any)</label>
+                <input id="resub-link" type="url" value={editForm.redeem_link} onChange={(e) => setEditForm((f) => ({ ...f, redeem_link: e.target.value }))} placeholder="https://..." className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2" />
+                <p className="mt-1 text-[11px] text-ink-muted">Tap Redeem → open in browser → copy and paste the link.</p>
               </div>
             </div>
 
