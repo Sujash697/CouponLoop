@@ -159,6 +159,23 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Could not clear reservation references.' }, 500);
   }
 
+  // Remove any public cover photos for coupons owned by this user.
+  const { data: userCoupons } = await admin
+    .from('coupons')
+    .select('id')
+    .eq('sharer_id', userId);
+
+  for (const row of userCoupons ?? []) {
+    if (!row?.id) continue;
+    const { data: coverFiles } = await admin.storage.from('coupon-covers').list(row.id, { limit: 50 });
+    const coverTargets = (coverFiles ?? [])
+      .filter((f: { name?: string; id?: string | null }) => f.name && f.id !== null)
+      .map((f: { name: string }) => `${row.id}/${f.name}`);
+    if (coverTargets.length > 0) {
+      await admin.storage.from('coupon-covers').remove(coverTargets);
+    }
+  }
+
   // Delete the auth user; foreign keys cascade to profiles, coupons, secrets,
   // unlocks, unlock_attempts, proofs, notifications, coin_transactions, autofill_usage.
   const { error: deleteError } = await admin.auth.admin.deleteUser(userId);

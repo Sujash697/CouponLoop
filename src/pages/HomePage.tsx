@@ -30,6 +30,8 @@ interface LiveCouponRow {
   sharer_name: string | null;
   created_at: string;
   reserved_until: string | null;
+  cover_path?: string | null;
+  is_mine?: boolean;
 }
 
 export function HomePage() {
@@ -98,6 +100,8 @@ export function HomePage() {
         offerType: (row.offer_type === 'Discount' || row.offer_type === 'Fixed price' || row.offer_type === 'Free item'
           ? row.offer_type
           : 'Not provided') as Coupon['offerType'],
+        coverPath: row.cover_path ?? null,
+        isMine: Boolean(row.is_mine),
       })));
     }
     if (!silent) setLoading(false);

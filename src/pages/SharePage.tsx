@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../components/Button';
 import { CustomSelect } from '../components/CustomSelect';
@@ -6,6 +6,7 @@ import { Modal } from '../components/Modal';
 import { GuestSignInCard } from '../components/SignInPrompt';
 import { CATEGORIES, LIMITS } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
+import { cropCoverFromFile, type CoverBox } from '../lib/covers';
 import { prepareCouponImage } from '../lib/image';
 import { supabase } from '../lib/supabase';
 
@@ -44,6 +45,7 @@ interface AutofillResponse {
     redeemLink: string;
   }>;
   codeHidden?: boolean;
+  coverBox?: CoverBox | null;
   unlimited?: boolean;
   remaining?: number | null;
   limit?: number | null;
@@ -127,6 +129,8 @@ export function SharePage() {
   const [codeHiddenHint, setCodeHiddenHint] = useState(false);
   const [quotaText, setQuotaText] = useState<string | null>(null);
   const [autoFilled, setAutoFilled] = useState<Partial<Record<ShareFieldKey, boolean>>>({});
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
 
   const clearAutoFilled = (field: ShareFieldKey) => {
     setAutoFilled((prev) => {
@@ -145,8 +149,23 @@ export function SharePage() {
     return null;
   };
 
+  const clearAutoCover = () => {
+    setCoverFile(null);
+    setCoverPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+    };
+  }, [coverPreviewUrl]);
+
   const handlePrimaryFileChange = (file: File | null) => {
     setAutoFillError(null);
+    clearAutoCover();
     if (!file) {
       setPrimaryFile(null);
       return;
@@ -273,6 +292,23 @@ export function SharePage() {
       setAutoFilled((prev) => ({ ...prev, ...marked }));
       setAutoFillRan(true);
 
+      // Automatically crop the brand/product photo from the primary screenshot if Gemini found a clear box.
+      if (primaryFile && data.coverBox) {
+        try {
+          const cropped = await cropCoverFromFile(primaryFile, data.coverBox);
+          const preview = URL.createObjectURL(cropped);
+          setCoverFile(cropped);
+          setCoverPreviewUrl((prev) => {
+            if (prev) URL.revokeObjectURL(prev);
+            return preview;
+          });
+        } catch {
+          clearAutoCover();
+        }
+      } else if (primaryFile) {
+        clearAutoCover();
+      }
+
       const finalCodeEmpty = !code.trim() && !f.code;
       if (data.codeHidden || finalCodeEmpty) {
         setCodeHiddenHint(true);
@@ -338,6 +374,7 @@ export function SharePage() {
     setAutoFillNotice(null);
     setAutoFillError(null);
     setCodeHiddenHint(false);
+    clearAutoCover();
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -464,6 +501,28 @@ export function SharePage() {
         // Submission failed after upload; remove orphaned private image.
         await supabase.storage.from('coupon-screenshots').remove([path]);
         throw new Error(rpc.error.message);
+      }
+
+      // Upload the auto-cropped cover privately (kept private until admin approves).
+      const createdCouponId = rpc.data as string | null;
+      if (createdCouponId && coverFile) {
+        const coverPath = `${user.id}/covers/${crypto.randomUUID()}.jpg`;
+        const coverUpload = await supabase.storage
+          .from('coupon-screenshots')
+          .upload(coverPath, coverFile, {
+            cacheControl: '3600',
+            contentType: 'image/jpeg',
+            upsert: false,
+          });
+        if (!coverUpload.error) {
+          const coverRpc = await supabase.rpc('set_my_pending_cover', {
+            p_coupon_id: createdCouponId,
+            p_pending_cover_path: coverPath,
+          });
+          if (coverRpc.error) {
+            await supabase.storage.from('coupon-screenshots').remove([coverPath]);
+          }
+        }
       }
 
       resetForm(form);
@@ -606,6 +665,36 @@ export function SharePage() {
               <p className="rounded-[6px] border border-success/30 bg-success-soft px-3 py-2 text-[13px] text-success" role="status">
                 {autoFillNotice}
               </p>
+            ) : null}
+
+            {coverPreviewUrl ? (
+              <div className="rounded-[8px] border border-line-dark bg-paper p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-ink">
+                      Auto-cropped cover photo
+                    </p>
+                    <p className="text-[12px] text-ink-muted">
+                      Kept private until an admin approves this coupon. The full screenshot stays private forever.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={clearAutoCover}
+                    className="min-h-8 border border-line-dark px-2.5 py-1 text-[12px] text-ink hover:bg-cream"
+                  >
+                    Remove cover
+                  </Button>
+                </div>
+                <div className="mt-2.5 h-28 overflow-hidden rounded-[6px] border border-line bg-cream sm:h-32">
+                  <img
+                    src={coverPreviewUrl}
+                    alt="Auto-cropped coupon cover preview"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
             ) : null}
           </div>
         </section>

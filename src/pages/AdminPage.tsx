@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Button } from '../components/Button';
+import { CoverCropModal } from '../components/CoverCropModal';
 import { CustomSelect } from '../components/CustomSelect';
 import { Modal } from '../components/Modal';
 import { CATEGORIES } from '../config/site';
 import { useAuth } from '../features/auth/useAuth';
+import { getBrandInitial, getCategoryCoverPalette, getPublicCoverUrl, prepareCoverUpload } from '../lib/covers';
 import { supabase } from '../lib/supabase';
 import { useLiveRefresh } from '../lib/useLiveRefresh';
 
@@ -30,6 +32,9 @@ interface AllCouponRow {
   has_been_unlocked: boolean;
   created_at: string;
   updated_at: string;
+  cover_path?: string | null;
+  pending_cover_path?: string | null;
+  screenshot_path?: string | null;
 }
 
 interface CouponHistoryUnlock {
@@ -132,6 +137,7 @@ interface PendingCoupon {
   where_to_use: string | null;
   offer_type: string | null;
   created_at: string;
+  pending_cover_path?: string | null;
 }
 
 export function AdminPage() {
@@ -174,6 +180,13 @@ export function AdminPage() {
   const [historyTarget, setHistoryTarget] = useState<AllCouponRow | null>(null);
   const [historyData, setHistoryData] = useState<CouponHistoryData | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [cropTarget, setCropTarget] = useState<{
+    mode: 'pending' | 'approved';
+    couponId: string;
+    brand: string;
+    screenshotPath: string;
+  } | null>(null);
+  const [coverKept, setCoverKept] = useState<Record<string, boolean>>({});
 
   const load = async (silent = false) => {
     if (!silent) {
@@ -258,6 +271,138 @@ export function AdminPage() {
     setBusy(null);
   };
 
+  const callManageCover = async (body: { action: 'publish' | 'delete_public' | 'delete_old'; couponId: string; removeOldPath?: string | null }) => {
+    if (!supabase) return;
+    try {
+      await supabase.functions.invoke('manage-cover', { body });
+    } catch {
+      // cleanup-screenshots sweeps stale/orphaned files daily as a safety net.
+    }
+  };
+
+  const uploadPendingCover = async (coupon: PendingCoupon, file: File) => {
+    if (!supabase || !user) return;
+    setBusy(coupon.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const prepared = await prepareCoverUpload(file);
+      const path = `${user.id}/covers/${crypto.randomUUID()}.jpg`;
+      const upload = await supabase.storage.from('coupon-screenshots').upload(path, prepared, {
+        contentType: 'image/jpeg',
+        cacheControl: '3600',
+        upsert: false,
+      });
+      if (upload.error) throw new Error(upload.error.message);
+
+      const { error: rpcError } = await supabase.rpc('admin_set_pending_cover', {
+        p_coupon_id: coupon.id,
+        p_pending_cover_path: path,
+      });
+      if (rpcError) {
+        await supabase.storage.from('coupon-screenshots').remove([path]);
+        throw new Error(rpcError.message);
+      }
+
+      setItems((current) =>
+        current.map((item) => (item.id === coupon.id ? { ...item, pending_cover_path: path } : item)),
+      );
+      setCoverKept((current) => ({ ...current, [coupon.id]: true }));
+      setNotice(`Updated pending cover for "${coupon.brand}". It stays private until approved.`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not update cover.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const removePendingCover = async (coupon: PendingCoupon) => {
+    if (!supabase) return;
+    setBusy(coupon.id);
+    setError(null);
+    setNotice(null);
+    const oldPath = coupon.pending_cover_path;
+    const { error: rpcError } = await supabase.rpc('admin_set_pending_cover', {
+      p_coupon_id: coupon.id,
+      p_pending_cover_path: null,
+    });
+    if (rpcError) {
+      setError(rpcError.message);
+    } else {
+      if (oldPath) {
+        await supabase.storage.from('coupon-screenshots').remove([oldPath]);
+      }
+      setItems((current) =>
+        current.map((item) => (item.id === coupon.id ? { ...item, pending_cover_path: null } : item)),
+      );
+      setCoverKept((current) => {
+        const next = { ...current };
+        delete next[coupon.id];
+        return next;
+      });
+      setNotice(`Removed pending cover for "${coupon.brand}".`);
+    }
+    setBusy(null);
+  };
+
+  const uploadApprovedCover = async (coupon: AllCouponRow, file: File) => {
+    if (!supabase) return;
+    setBusy(coupon.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const prepared = await prepareCoverUpload(file);
+      const path = `${coupon.id}/${crypto.randomUUID()}.jpg`;
+      const upload = await supabase.storage.from('coupon-covers').upload(path, prepared, {
+        contentType: 'image/jpeg',
+        cacheControl: '86400',
+        upsert: false,
+      });
+      if (upload.error) throw new Error(upload.error.message);
+
+      const { data: oldPath, error: rpcError } = await supabase.rpc('admin_set_coupon_cover', {
+        p_coupon_id: coupon.id,
+        p_cover_path: path,
+      });
+      if (rpcError) {
+        await supabase.storage.from('coupon-covers').remove([path]);
+        throw new Error(rpcError.message);
+      }
+
+      if (typeof oldPath === 'string' && oldPath && oldPath !== path) {
+        await callManageCover({ action: 'delete_old', couponId: coupon.id, removeOldPath: oldPath });
+      }
+      setAllCoupons((current) =>
+        current.map((item) => (item.id === coupon.id ? { ...item, cover_path: path } : item)),
+      );
+      setNotice(`Updated public cover for "${coupon.brand}".`);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not upload cover.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const removeApprovedCover = async (coupon: AllCouponRow) => {
+    if (!supabase) return;
+    setBusy(coupon.id);
+    setError(null);
+    setNotice(null);
+    const { error: rpcError } = await supabase.rpc('admin_remove_coupon_cover', {
+      p_coupon_id: coupon.id,
+    });
+    if (rpcError) {
+      setError(rpcError.message);
+    } else {
+      await callManageCover({ action: 'delete_public', couponId: coupon.id });
+      setAllCoupons((current) =>
+        current.map((item) => (item.id === coupon.id ? { ...item, cover_path: null, pending_cover_path: null } : item)),
+      );
+      setNotice(`Removed cover for "${coupon.brand}".`);
+    }
+    setBusy(null);
+  };
+
   const markRemoved = async (coupon: AllCouponRow) => {
     if (!supabase) return;
     setBusy(coupon.id);
@@ -270,6 +415,7 @@ export function AdminPage() {
     if (rpcError) {
       setError(rpcError.message);
     } else {
+      await callManageCover({ action: 'delete_public', couponId: coupon.id });
       setNotice(`Marked "${coupon.brand}" as removed.`);
       await Promise.all([loadAllCoupons(), loadCommonCoupons(), load()]);
     }
@@ -428,6 +574,7 @@ export function AdminPage() {
     });
     if (rpcError) setError(rpcError.message);
     else {
+      await callManageCover({ action: 'delete_public', couponId: coupon.id });
       setCommonCoupons((current) => current.filter((item) => item.id !== coupon.id));
       setNotice(`Removed "${coupon.brand}" Common coupon.`);
       await loadAllCoupons();
@@ -486,6 +633,9 @@ export function AdminPage() {
     });
     if (rpcError) setError(rpcError.message);
     else {
+      if (decision === 'approved' && coupon.pending_cover_path) {
+        await callManageCover({ action: 'publish', couponId: coupon.id });
+      }
       setItems((current) => current.filter((item) => item.id !== coupon.id));
       setReason((current) => ({ ...current, [coupon.id]: '' }));
       setNotice(
@@ -511,6 +661,10 @@ export function AdminPage() {
     });
     if (rpcError) setError(rpcError.message);
     else {
+      const closedReport = reports.find((r) => r.unlock_id === unlockId);
+      if (closedReport && closedReport.coupon_kind !== 'common') {
+        await callManageCover({ action: 'delete_public', couponId: closedReport.coupon_id });
+      }
       setReports((current) => current.filter((report) => report.unlock_id !== unlockId));
       void Promise.all([loadAllCoupons(true), loadCommonCoupons(true), loadUsers(true)]);
     }
@@ -726,20 +880,40 @@ export function AdminPage() {
 
           const renderCard = (c: AllCouponRow) => {
             const revealed = revealedCodes[c.id];
+            const publicCoverUrl = getPublicCoverUrl(c.cover_path);
+            const palette = getCategoryCoverPalette(c.category);
             return (
               <article key={c.id} className="rounded-[6px] border border-line bg-cream p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-heading text-[18px] font-bold text-ink">{c.brand} · <span className="text-tomato">{c.discount_text}</span></p>
-                    <p className="mt-1 text-[13px] text-ink-muted">
-                      {c.category} · Sharer: {c.sharer_name ?? 'Unknown'} · Expires: {formatDate(c.expires_on, c.has_no_expiry)}
-                    </p>
-                    <p className="mt-1 text-[13px] text-ink-muted">
-                      Where to use: {c.where_to_use || 'Not provided'} · Unlocks: {c.unlock_count} · Created: {new Date(c.created_at).toLocaleDateString('en-IN')}
-                    </p>
-                    {c.rejection_reason ? (
-                      <p className="mt-1 text-[13px] text-danger">Rejection reason: {c.rejection_reason}</p>
-                    ) : null}
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <div
+                      className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-line"
+                      style={{ backgroundColor: palette.bg }}
+                    >
+                      {publicCoverUrl ? (
+                        <img src={publicCoverUrl} alt={`${c.brand} cover`} className="h-full w-full object-cover" />
+                      ) : (
+                        <span
+                          className="flex h-9 w-9 items-center justify-center rounded-full font-heading text-[18px] font-extrabold text-white"
+                          style={{ backgroundColor: palette.accent }}
+                          aria-hidden="true"
+                        >
+                          {getBrandInitial(c.brand)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-heading text-[18px] font-bold text-ink">{c.brand} · <span className="text-tomato">{c.discount_text}</span></p>
+                      <p className="mt-1 text-[13px] text-ink-muted">
+                        {c.category} · Sharer: {c.sharer_name ?? 'Unknown'} · Expires: {formatDate(c.expires_on, c.has_no_expiry)}
+                      </p>
+                      <p className="mt-1 text-[13px] text-ink-muted">
+                        Where to use: {c.where_to_use || 'Not provided'} · Unlocks: {c.unlock_count} · Created: {new Date(c.created_at).toLocaleDateString('en-IN')}
+                      </p>
+                      {c.rejection_reason ? (
+                        <p className="mt-1 text-[13px] text-danger">Rejection reason: {c.rejection_reason}</p>
+                      ) : null}
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em]">
                     <span className="rounded-full border border-line-dark bg-paper px-2.5 py-1 text-ink">{c.status.replace('_', ' ')}</span>
@@ -763,6 +937,52 @@ export function AdminPage() {
                   <Button type="button" variant="secondary" disabled={busy === c.id} onClick={() => void revealCode(c)}>
                     {revealed ? 'Hide code' : 'Show code'}
                   </Button>
+                  {c.status === 'approved' ? (
+                    <>
+                      <label className="app-button-base app-button-secondary cursor-pointer px-4 text-[14px]">
+                        <span>{c.cover_path ? 'Change cover' : 'Upload cover'}</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          disabled={busy === c.id}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (file) void uploadApprovedCover(c, file);
+                          }}
+                        />
+                      </label>
+                      {c.screenshot_path ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={busy === c.id}
+                          onClick={() =>
+                            setCropTarget({
+                              mode: 'approved',
+                              couponId: c.id,
+                              brand: c.brand,
+                              screenshotPath: c.screenshot_path!,
+                            })
+                          }
+                        >
+                          Adjust crop
+                        </Button>
+                      ) : null}
+                      {c.cover_path ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          disabled={busy === c.id}
+                          className="border border-danger/40 text-danger hover:bg-danger-soft"
+                          onClick={() => void removeApprovedCover(c)}
+                        >
+                          Remove cover
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : null}
                   {c.status !== 'removed' && c.status !== 'closed' ? (
                     <Button
                       type="button"
@@ -1018,11 +1238,82 @@ export function AdminPage() {
                   </section>
                 </div>
 
-                {/* Screenshot */}
-                <section className="border-t border-line bg-cream px-5 py-5 lg:border-t-0 lg:border-l sm:px-6">
-                  <SectionHeading>Screenshot</SectionHeading>
-                  <div className="mt-3">
-                    <ScreenshotPreview path={coupon.screenshot_path} />
+                {/* Screenshot & cover photo */}
+                <section className="space-y-5 border-t border-line bg-cream px-5 py-5 lg:border-t-0 lg:border-l sm:px-6">
+                  <div>
+                    <SectionHeading>Cover photo (private until approved)</SectionHeading>
+                    <div className="mt-3 rounded-[8px] border border-line-dark bg-paper p-3">
+                      <PendingCoverPreview
+                        path={coupon.pending_cover_path ?? null}
+                        brand={coupon.brand}
+                        category={coupon.category}
+                      />
+                      {coverKept[coupon.id] && coupon.pending_cover_path ? (
+                        <p className="mt-2 text-[12px] font-semibold text-success">
+                          Marked to keep — will be published on approval.
+                        </p>
+                      ) : null}
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="success"
+                          disabled={busy === coupon.id || !coupon.pending_cover_path}
+                          onClick={() => {
+                            setCoverKept((current) => ({ ...current, [coupon.id]: true }));
+                            setNotice(`Keeping cover for "${coupon.brand}". It will go live when approved.`);
+                          }}
+                          className="min-h-9 px-3 py-1.5 text-[13px]"
+                        >
+                          Keep
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          disabled={busy === coupon.id || !coupon.pending_cover_path}
+                          onClick={() => void removePendingCover(coupon)}
+                          className="min-h-9 px-3 py-1.5 text-[13px]"
+                        >
+                          Remove
+                        </Button>
+                        <label className="app-button-base app-button-secondary min-h-9 cursor-pointer px-3 py-1.5 text-[13px]">
+                          <span>Upload my own</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="sr-only"
+                            disabled={busy === coupon.id}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (file) void uploadPendingCover(coupon, file);
+                            }}
+                          />
+                        </label>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={busy === coupon.id || !coupon.screenshot_path}
+                          onClick={() =>
+                            setCropTarget({
+                              mode: 'pending',
+                              couponId: coupon.id,
+                              brand: coupon.brand,
+                              screenshotPath: coupon.screenshot_path,
+                            })
+                          }
+                          className="min-h-9 px-3 py-1.5 text-[13px]"
+                        >
+                          Adjust crop
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <SectionHeading>Full screenshot (always private)</SectionHeading>
+                    <div className="mt-3">
+                      <ScreenshotPreview path={coupon.screenshot_path} />
+                    </div>
                   </div>
                 </section>
               </div>
@@ -1224,6 +1515,23 @@ export function AdminPage() {
           </div>
         )}
       </Modal>
+
+      <CoverCropModal
+        open={Boolean(cropTarget)}
+        screenshotPath={cropTarget?.screenshotPath ?? null}
+        brand={cropTarget?.brand ?? ''}
+        onClose={() => setCropTarget(null)}
+        onSave={async (croppedFile) => {
+          if (!cropTarget) return;
+          if (cropTarget.mode === 'pending') {
+            const pendingItem = items.find((item) => item.id === cropTarget.couponId);
+            if (pendingItem) await uploadPendingCover(pendingItem, croppedFile);
+          } else {
+            const allItem = allCoupons.find((item) => item.id === cropTarget.couponId);
+            if (allItem) await uploadApprovedCover(allItem, croppedFile);
+          }
+        }}
+      />
     </div>
   );
 }
@@ -1430,6 +1738,75 @@ function ProofScreenshot({ path }: { path: string }) {
       <img src={url} alt="Receiver proof screenshot" className="max-h-72 w-full object-contain" />
     </a>
   ) : <p className="mt-3 text-[13px] text-ink-muted">Loading proof screenshot…</p>;
+}
+
+function PendingCoverPreview({
+  path,
+  brand,
+  category,
+}: {
+  path: string | null;
+  brand: string;
+  category: string;
+}) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(Boolean(path));
+  const palette = getCategoryCoverPalette(category);
+
+  useEffect(() => {
+    if (!path || !supabase) {
+      setUrl(null);
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    void supabase.storage
+      .from('coupon-screenshots')
+      .createSignedUrl(path, 300)
+      .then(({ data }) => {
+        if (!active) return;
+        setUrl(data?.signedUrl ?? null);
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [path]);
+
+  if (loading) {
+    return (
+      <div className="flex h-28 items-center justify-center rounded-[6px] border border-line bg-cream text-[13px] text-ink-muted">
+        Loading cover preview…
+      </div>
+    );
+  }
+
+  if (url) {
+    return (
+      <div className="h-32 overflow-hidden rounded-[6px] border border-line bg-cream">
+        <img src={url} alt={`${brand} pending cover`} className="h-full w-full object-cover" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="flex h-28 flex-col items-center justify-center gap-1 rounded-[6px] border border-dashed border-line-dark"
+      style={{ backgroundColor: palette.bg }}
+    >
+      <span
+        className="flex h-12 w-12 items-center justify-center rounded-full font-heading text-[24px] font-extrabold text-white"
+        style={{ backgroundColor: palette.accent }}
+        aria-hidden="true"
+      >
+        {getBrandInitial(brand)}
+      </span>
+      <span className="text-[11px] font-semibold" style={{ color: palette.text }}>
+        No cover — category colour fallback
+      </span>
+    </div>
+  );
 }
 
 function ScreenshotPreview({ path }: { path: string }) {

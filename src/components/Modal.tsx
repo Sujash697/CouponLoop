@@ -7,9 +7,10 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   actions?: ReactNode;
+  wide?: boolean;
 }
 
-export function Modal({ open, title, onClose, children, actions }: ModalProps) {
+export function Modal({ open, title, onClose, children, actions, wide = false }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -36,7 +37,10 @@ export function Modal({ open, title, onClose, children, actions }: ModalProps) {
   return (
     <dialog
       ref={dialogRef}
-      className="modal-sheet-dialog m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-[24px] border-x-0 border-b-0 border-t-2 border-line-dark bg-paper p-0 text-ink shadow-[0_-16px_40px_-12px_rgba(43,33,24,0.3)] backdrop:bg-[#2b2118]/45 backdrop:backdrop-blur-[2px] sm:m-auto sm:max-h-[90dvh] sm:w-[min(92vw,32rem)] sm:rounded-[14px] sm:border-2 sm:shadow-[6px_8px_0_rgba(43,33,24,0.18)]"
+      className={[
+        'modal-sheet-dialog m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-[24px] border-x-0 border-b-0 border-t-2 border-line-dark bg-paper p-0 text-ink shadow-[0_-16px_40px_-12px_rgba(43,33,24,0.3)] backdrop:bg-[#2b2118]/45 backdrop:backdrop-blur-[2px] sm:m-auto sm:max-h-[90dvh] sm:rounded-[14px] sm:border-2 sm:shadow-[6px_8px_0_rgba(43,33,24,0.18)]',
+        wide ? 'sm:w-[min(94vw,42rem)]' : 'sm:w-[min(92vw,32rem)]',
+      ].join(' ')}
       aria-labelledby="modal-title"
       onClick={(e) => {
         // Close when clicking the backdrop (the dialog element itself)

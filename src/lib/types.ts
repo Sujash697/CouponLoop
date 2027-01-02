@@ -33,6 +33,8 @@ export interface Coupon {
   sharerName: string;
   createdAt: string;
   hasNoExpiry?: boolean;
+  coverPath?: string | null;
+  isMine?: boolean;
 }
 
 export interface WalletEntry {

@@ -87,8 +87,35 @@ Deno.serve(async () => {
     }
   }
 
+  // Sweep public coupon covers for expired, closed, removed, deleted, or replaced coupons.
+  let coversRemoved = 0;
+  const { data: coverFolders } = await admin.storage.from('coupon-covers').list('', { limit: 500 });
+  for (const folder of coverFolders ?? []) {
+    if (!folder?.name || !/^[0-9a-f-]{36}$/i.test(folder.name)) continue;
+    const { data: couponRow } = await admin
+      .from('coupons')
+      .select('status, cover_path')
+      .eq('id', folder.name)
+      .maybeSingle();
+
+    const { data: files } = await admin.storage.from('coupon-covers').list(folder.name, { limit: 50 });
+    const staleFiles = (files ?? [])
+      .filter((file) => {
+        if (!file?.name || file.id === null) return false;
+        const fullPath = `${folder.name}/${file.name}`;
+        if (!couponRow || couponRow.status !== 'approved') return true;
+        return couponRow.cover_path !== fullPath;
+      })
+      .map((file) => `${folder.name}/${file.name}`);
+
+    if (staleFiles.length > 0) {
+      const { error: coverRemoveError } = await admin.storage.from('coupon-covers').remove(staleFiles);
+      if (!coverRemoveError) coversRemoved += staleFiles.length;
+    }
+  }
+
   return new Response(
-    JSON.stringify({ expired: expiredCount ?? 0, removed: uniquePaths.length }),
+    JSON.stringify({ expired: expiredCount ?? 0, removed: uniquePaths.length, coversRemoved }),
     { headers: { 'Content-Type': 'application/json' } },
   );
 });
