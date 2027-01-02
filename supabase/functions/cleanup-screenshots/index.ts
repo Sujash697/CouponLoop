@@ -103,7 +103,7 @@ Deno.serve(async () => {
       .filter((file) => {
         if (!file?.name || file.id === null) return false;
         const fullPath = `${folder.name}/${file.name}`;
-        if (!couponRow || couponRow.status !== 'approved') return true;
+        if (!couponRow || !['approved', 'reserved', 'unlocked'].includes(couponRow.status)) return true;
         return couponRow.cover_path !== fullPath;
       })
       .map((file) => `${folder.name}/${file.name}`);

@@ -937,7 +937,7 @@ export function AdminPage() {
                   <Button type="button" variant="secondary" disabled={busy === c.id} onClick={() => void revealCode(c)}>
                     {revealed ? 'Hide code' : 'Show code'}
                   </Button>
-                  {c.status === 'approved' ? (
+                  {['approved', 'reserved', 'unlocked'].includes(c.status) ? (
                     <>
                       <label className="app-button-base app-button-secondary cursor-pointer px-4 text-[14px]">
                         <span>{c.cover_path ? 'Change cover' : 'Upload cover'}</span>
