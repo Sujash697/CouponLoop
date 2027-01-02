@@ -422,6 +422,32 @@ export function AdminPage() {
     setBusy(null);
   };
 
+  const bringBackFresh = async (couponId: string, brand: string) => {
+    if (!supabase) return;
+    const ok = window.confirm(
+      `Bring "${brand}" back to Home as a fresh live coupon?\n\nPast unlock history and coin records stay saved. Note: if someone already unlocked it, they may still know the code.`,
+    );
+    if (!ok) return;
+    setBusy(couponId);
+    setError(null);
+    setNotice(null);
+    const { error: rpcError } = await supabase.rpc('admin_relist_coupon_fresh', {
+      p_coupon_id: couponId,
+      p_note: null,
+    });
+    if (rpcError) {
+      setError(rpcError.message);
+    } else {
+      setNotice(`"${brand}" is back on Home as a fresh live coupon with all controls.`);
+      setReports((current) => current.filter((r) => r.coupon_id !== couponId));
+      await Promise.all([loadAllCoupons(true), loadCommonCoupons(true), load(true)]);
+      if (historyTarget?.id === couponId) {
+        await openHistory({ ...historyTarget, status: 'approved' });
+      }
+    }
+    setBusy(null);
+  };
+
   const restoreCoupon = async (coupon: AllCouponRow) => {
     if (!supabase) return;
     setBusy(coupon.id);
@@ -992,12 +1018,24 @@ export function AdminPage() {
                     >
                       Mark removed
                     </Button>
-                  ) : c.status === 'removed' ? (
+                  ) : null}
+                  {c.status !== 'approved' && c.status !== 'pending' && c.status !== 'needs_update' && c.status !== 'expired' ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={busy === c.id}
+                      className="border-[#b8860b] bg-marigold-soft text-[#5a3e00] hover:bg-marigold/35"
+                      onClick={() => void bringBackFresh(c.id, c.brand)}
+                    >
+                      Bring back fresh
+                    </Button>
+                  ) : null}
+                  {c.status === 'removed' && !c.has_been_unlocked ? (
                     <Button
                       type="button"
                       variant="success"
-                      disabled={busy === c.id || c.has_been_unlocked}
-                      title={c.has_been_unlocked ? 'Cannot restore: coupon was already unlocked' : 'Restore coupon to approved'}
+                      disabled={busy === c.id}
+                      title="Restore coupon to approved"
                       onClick={() => void restoreCoupon(c)}
                     >
                       Restore
@@ -1078,6 +1116,15 @@ export function AdminPage() {
                   <Button type="button" variant="danger" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'fake_used_invalid')}>Fake/used/invalid</Button>
                   <Button type="button" variant="secondary" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'receiver_mistake')}>Receiver mistake</Button>
                   <Button type="button" variant="secondary" disabled={busy === report.unlock_id} onClick={() => void decideReport(report.unlock_id, 'cannot_tell')}>Cannot tell</Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={busy === report.coupon_id || busy === report.unlock_id}
+                    className="border-[#b8860b] bg-marigold-soft text-[#5a3e00] hover:bg-marigold/35"
+                    onClick={() => void bringBackFresh(report.coupon_id, report.brand)}
+                  >
+                    Bring back fresh
+                  </Button>
                 </div>
               </article>
             ))}
@@ -1437,6 +1484,35 @@ export function AdminPage() {
           setHistoryTarget(null);
           setHistoryData(null);
         }}
+        actions={
+          historyTarget &&
+          historyTarget.status !== 'approved' &&
+          historyTarget.status !== 'pending' &&
+          historyTarget.status !== 'needs_update' &&
+          historyTarget.status !== 'expired' ? (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                className="border-[#b8860b] bg-marigold-soft text-[#5a3e00] hover:bg-marigold/35"
+                disabled={busy === historyTarget.id}
+                onClick={() => void bringBackFresh(historyTarget.id, historyTarget.brand)}
+              >
+                Bring back fresh
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setHistoryTarget(null);
+                  setHistoryData(null);
+                }}
+              >
+                Close
+              </Button>
+            </>
+          ) : undefined
+        }
       >
         {historyLoading ? (
           <p className="text-[14px] text-ink-muted">Loading history…</p>
