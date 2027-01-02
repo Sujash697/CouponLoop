@@ -14,6 +14,10 @@ export function PrivacyPage() {
       <Section title="Screenshots and retention">
         <p>Screenshots are stored in private storage. Only you (the uploader) and the admin can view them. Screenshots are deleted 30 days after a case is closed. For a coupon that expires unused, screenshots are deleted 30 days after expiry.</p>
       </Section>
+      <Section title="Optional screenshot auto-fill (Google Gemini)">
+        <p>On the Share page, you can optionally choose to auto-fill coupon fields from your screenshot using Google’s Gemini API (free tier). This feature only runs after you explicitly agree to send the selected screenshot(s) to Google, and Google may use or review data submitted to the free tier under its own API terms.</p>
+        <p className="mt-2">Please hide your name, address, phone number, email, and payment details before using auto-fill. CouponLoop does not store or log the images, extracted codes, or AI responses from auto-fill—only a daily usage counter (maximum 10 auto-fills per user per day). If you decline, you can always fill out the form manually.</p>
+      </Section>
       <Section title="Advertising and cookies">
         <p>The app may show clearly labelled test advertisements. When a real rewarded-ad provider is added, it may set or read cookies, identifiers or advertising preferences depending on that provider’s policy and applicable consent requirements. We do not use advertising cookies by this test-provider setup. A real provider is not active yet.</p>
       </Section>

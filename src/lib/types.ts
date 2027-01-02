@@ -7,6 +7,7 @@ export type CouponStatus =
   | 'pending'
   | 'approved'
   | 'rejected'
+  | 'needs_update'
   | 'reserved'
   | 'unlocked'
   | 'expired'

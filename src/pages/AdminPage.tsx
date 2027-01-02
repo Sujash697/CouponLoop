@@ -462,25 +462,39 @@ export function AdminPage() {
     ]);
   }, Boolean(configured && user && isAdmin));
 
-  const review = async (coupon: PendingCoupon, decision: 'approved' | 'rejected') => {
+  const review = async (coupon: PendingCoupon, decision: 'approved' | 'rejected' | 'needs_update') => {
     if (!supabase) return;
-    if (decision === 'rejected' && !reason[coupon.id]?.trim()) {
-      setError('Enter a reason before rejecting this coupon.');
+    const note = (reason[coupon.id] ?? '').trim();
+    if (decision === 'rejected' && note.length < 3) {
+      setError('Enter a reason (at least 3 characters) before rejecting this coupon.');
+      return;
+    }
+    if (decision === 'needs_update' && note.length < 3) {
+      setError('Tell the sharer what to update (at least 3 characters).');
       return;
     }
 
     setBusy(coupon.id);
     setError(null);
+    setNotice(null);
     const { error: rpcError } = await supabase.rpc('admin_review_coupon', {
       p_coupon_id: coupon.id,
       p_decision: decision,
       p_tier: tier[coupon.id] ?? 'normal',
-      p_rejection_reason: decision === 'rejected' ? reason[coupon.id] : null,
+      p_rejection_reason: decision === 'approved' ? null : note,
       p_coupon_kind: couponKind[coupon.id] ?? 'protected',
     });
     if (rpcError) setError(rpcError.message);
     else {
       setItems((current) => current.filter((item) => item.id !== coupon.id));
+      setReason((current) => ({ ...current, [coupon.id]: '' }));
+      setNotice(
+        decision === 'needs_update'
+          ? `Asked sharer to update "${coupon.brand}".`
+          : decision === 'approved'
+            ? `Approved "${coupon.brand}".`
+            : `Rejected "${coupon.brand}".`,
+      );
       void Promise.all([loadAllCoupons(true), loadCommonCoupons(true)]);
     }
     setBusy(null);
@@ -667,6 +681,7 @@ export function AdminPage() {
             options={[
               { value: 'all', label: 'All statuses' },
               { value: 'pending', label: 'Pending' },
+              { value: 'needs_update', label: 'Needs update' },
               { value: 'approved', label: 'Approved' },
               { value: 'reserved', label: 'Reserved' },
               { value: 'unlocked', label: 'Unlocked' },
@@ -704,7 +719,9 @@ export function AdminPage() {
           <p className="mt-4 text-[14px] text-ink-muted">No coupons match these filters.</p>
         ) : (() => {
           const closedStatuses = new Set(['closed', 'removed', 'expired', 'rejected']);
-          const liveList = allCoupons.filter((c) => !closedStatuses.has(c.status));
+          const waitingStatuses = new Set(['needs_update', 'pending']);
+          const waitingList = allCoupons.filter((c) => waitingStatuses.has(c.status));
+          const liveList = allCoupons.filter((c) => !closedStatuses.has(c.status) && !waitingStatuses.has(c.status));
           const closedList = allCoupons.filter((c) => closedStatuses.has(c.status));
 
           const renderCard = (c: AllCouponRow) => {
@@ -725,7 +742,7 @@ export function AdminPage() {
                     ) : null}
                   </div>
                   <div className="flex flex-wrap gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em]">
-                    <span className="rounded-full border border-line-dark bg-paper px-2.5 py-1 text-ink">{c.status}</span>
+                    <span className="rounded-full border border-line-dark bg-paper px-2.5 py-1 text-ink">{c.status.replace('_', ' ')}</span>
                     <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-ink-muted">{c.coupon_kind}</span>
                     <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-ink-muted">{c.tier}</span>
                   </div>
@@ -776,7 +793,17 @@ export function AdminPage() {
 
           return (
             <div className="mt-5 space-y-6">
-              <div>
+              {waitingList.length > 0 ? (
+                <div>
+                  <h3 className="font-heading text-[16px] font-bold uppercase tracking-[0.06em] text-[#8a6100]">
+                    Pending / Needs update ({waitingList.length})
+                  </h3>
+                  <p className="mt-1 text-[12px] text-ink-muted">Not visible to users on the Home page until approved.</p>
+                  <div className="mt-3 space-y-3">{waitingList.map(renderCard)}</div>
+                </div>
+              ) : null}
+
+              <div className={waitingList.length > 0 ? 'border-t-2 border-dashed border-line pt-5' : ''}>
                 <h3 className="font-heading text-[16px] font-bold uppercase tracking-[0.06em] text-success">
                   Live ({liveList.length})
                 </h3>
@@ -938,12 +965,12 @@ export function AdminPage() {
                         />
                       </div>
                       <div>
-                        <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor={`reason-${coupon.id}`}>Rejection reason (required to reject)</label>
+                        <label className="mb-1.5 block text-[13px] font-semibold text-ink" htmlFor={`reason-${coupon.id}`}>Note / reason (for Request update or Reject)</label>
                         <input
                           id={`reason-${coupon.id}`}
                           value={reason[coupon.id] ?? ''}
                           onChange={(e) => setReason((current) => ({ ...current, [coupon.id]: e.target.value }))}
-                          placeholder="e.g. Details are incomplete"
+                          placeholder="e.g. Fix the expiry date or minimum order"
                           className="w-full rounded-[6px] border-2 border-line bg-cream px-3 py-2.5 text-[14px]"
                         />
                       </div>
@@ -951,19 +978,29 @@ export function AdminPage() {
 
                     <div className="mt-4 flex flex-wrap justify-end gap-3">
                       {(() => {
-                        const rejectionReason = (reason[coupon.id] ?? '').trim();
-                        const rejectDisabled = busy === coupon.id || rejectionReason.length === 0;
-                        const approveDisabled = busy === coupon.id || rejectionReason.length > 0;
+                        const noteText = (reason[coupon.id] ?? '').trim();
+                        const needsNoteDisabled = busy === coupon.id || noteText.length < 3;
+                        const approveDisabled = busy === coupon.id || noteText.length > 0;
                         return (
                           <>
                             <Button
                               type="button"
                               variant="danger"
-                              disabled={rejectDisabled}
+                              disabled={needsNoteDisabled}
                               onClick={() => void review(coupon, 'rejected')}
                             >
                               <span aria-hidden="true">×</span>
                               Reject
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              disabled={needsNoteDisabled}
+                              className="border-[#b8860b] bg-marigold-soft text-[#5a3e00] hover:bg-marigold/35"
+                              onClick={() => void review(coupon, 'needs_update')}
+                            >
+                              <span aria-hidden="true">✎</span>
+                              Request update
                             </Button>
                             <Button
                               type="button"
