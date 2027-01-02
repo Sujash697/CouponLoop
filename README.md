@@ -14,7 +14,7 @@
 
 <!-- Action Badges -->
 <a href="https://github.com/Sujash697/CouponLoop/releases/latest">
-  <img src="https://img.shields.io/badge/DOWNLOAD_ANDROID_APK-v1.0.0_BETA-1F5C46?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" />
+  <img src="https://img.shields.io/badge/DOWNLOAD_ANDROID_APK-v1.0.1_BETA-1F5C46?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK" />
 </a>
 &nbsp;
 <a href="https://couponloop.pages.dev/">
