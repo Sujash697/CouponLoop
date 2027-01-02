@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /my-coupons
+Disallow: /wallet
+Disallow: /notifications
+
+Sitemap: https://couponloop.pages.dev/sitemap.xml

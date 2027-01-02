@@ -23,7 +23,7 @@ export function PrivacyPage() {
       <Section title="Your choices">
         <p>You can ask us to remove your data or a listing by contacting us. See the Contact page.</p>
       </Section>
-      <p className="text-[13px] text-ink-muted">Last updated: December 2026 (draft).</p>
+      <p className="text-[13px] text-ink-muted">Last updated: January 2027.</p>
     </article>
   );
 }
@@ -59,7 +59,7 @@ export function TermsPage() {
       <Section title="Removal requests">
         <p>If you believe a listing should be removed (for example, it should not have been shared), contact us and we will review it.</p>
       </Section>
-      <p className="text-[13px] text-ink-muted">Last updated: December 2026 (draft).</p>
+      <p className="text-[13px] text-ink-muted">Last updated: January 2027.</p>
     </article>
   );
 }
@@ -112,7 +112,7 @@ function Header({ eyebrow, title }: { eyebrow: string; title: string }) {
 function DraftBanner() {
   return (
     <div className="rounded-[6px] border border-marigold/50 bg-marigold-soft px-4 py-3 text-[13px] leading-relaxed text-[#5a3e00]">
-      <strong>Legal draft:</strong> review this text with a qualified legal professional before public launch.
+      <strong>Community beta:</strong> CouponLoop is an independent project. Please review these policies before using the service.
     </div>
   );
 }

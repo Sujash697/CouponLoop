@@ -53,6 +53,23 @@ export function Layout() {
 
   useEffect(() => {
     setMenuOpen(false);
+    const titles: Record<string, string> = {
+      '/': 'CouponLoop — pass on a coupon, pick one up',
+      '/share': 'Share a coupon — CouponLoop',
+      '/my-coupons': 'My coupons — CouponLoop',
+      '/wallet': 'Wallet — CouponLoop',
+      '/notifications': 'Notifications — CouponLoop',
+      '/how-it-works': 'How it works — CouponLoop',
+      '/faq': 'FAQ — CouponLoop',
+      '/privacy': 'Privacy policy — CouponLoop',
+      '/terms': 'Terms of use — CouponLoop',
+      '/contact': 'Contact — CouponLoop',
+      '/admin': 'Admin — CouponLoop',
+    };
+    const nextTitle = location.pathname.startsWith('/coupon/')
+      ? 'Coupon details — CouponLoop'
+      : titles[location.pathname] ?? 'CouponLoop — pass on a coupon, pick one up';
+    document.title = nextTitle;
   }, [location.pathname]);
 
   useEffect(() => {

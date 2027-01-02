@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('home and share route render at mobile width', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /pass on a coupon/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /unused coupon\?/i })).toBeVisible();
 
   await page.goto('/share');
   await expect(page.getByRole('heading', { name: /pass on a coupon/i })).toBeVisible();
