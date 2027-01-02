@@ -117,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         return error ? { error: error.message } : {};
       },
-      signOut: async () => {
+      signOut: async (options) => {
         const client = supabase;
         if (!client) return;
         await client.auth.signOut({ scope: 'local' });
@@ -132,7 +132,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (key.startsWith('couponloop:')) sessionStorage.removeItem(key);
         });
 
-        window.location.replace(window.location.origin + '/');
+        const target = options?.redirectTo && options.redirectTo.startsWith('/')
+          ? options.redirectTo
+          : '/';
+        window.location.replace(window.location.origin + target);
       },
     }),
     [loading, session, profile],

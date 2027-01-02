@@ -1,10 +1,11 @@
+import { Link } from 'react-router-dom';
 import { SITE } from '../config/site';
 
 export function PrivacyPage() {
   return (
     <article className="mx-auto max-w-2xl space-y-5">
       <Header eyebrow="Legal" title="Privacy policy" />
-      <DraftBanner />
+      <CommunityBetaBanner />
       <Section title="What we collect">
         <p>When you sign in, we collect your name and email from Google. When you share a coupon, we collect the coupon details you enter and the screenshot you upload. When you report a result, we collect your report and any screenshot you upload.</p>
       </Section>
@@ -24,8 +25,21 @@ export function PrivacyPage() {
       <Section title="What to avoid sharing">
         <p>Please hide address, phone number, and payment details in screenshots. Do not share coupons that need an OTP, login, or that are not allowed to be passed on.</p>
       </Section>
-      <Section title="Your choices">
-        <p>You can ask us to remove your data or a listing by contacting us. See the Contact page.</p>
+      <Section title="Your choices and account deletion">
+        <p>
+          You can permanently delete your account and associated data at any time from{' '}
+          <Link to="/delete-account" className="font-semibold text-tomato underline">
+            Account menu → Delete account &amp; data
+          </Link>{' '}
+          by typing <span className="font-mono font-semibold text-ink">DELETE</span>, or by emailing{' '}
+          <a href={`mailto:${SITE.contactEmail}`} className="font-semibold text-ink underline">
+            {SITE.contactEmail}
+          </a>{' '}
+          from your Google account email.
+        </p>
+        <p className="mt-2">
+          Deleting your account permanently removes your profile, coin balance, shared coupons and private codes, unlock history, proofs, notifications, and uploaded screenshots. Admin accounts cannot self-delete to protect audit logs. Once deleted, signing back in with Google later creates a brand-new account. Account blocking is separate and is only used to ban abusive accounts.
+        </p>
       </Section>
       <p className="text-[13px] text-ink-muted">Last updated: January 2027.</p>
     </article>
@@ -36,7 +50,7 @@ export function TermsPage() {
   return (
     <article className="mx-auto max-w-2xl space-y-5">
       <Header eyebrow="Legal" title="Terms of use" />
-      <DraftBanner />
+      <CommunityBetaBanner />
       <Section title="Not affiliated with brands">
         <p>{SITE.name} is not affiliated with, endorsed by, or sponsored by any brand (including Google, Google Pay, Amazon, Swiggy, Zomato, or others). Brand names are used only to describe the coupon.</p>
       </Section>
@@ -113,7 +127,7 @@ function Header({ eyebrow, title }: { eyebrow: string; title: string }) {
   );
 }
 
-function DraftBanner() {
+function CommunityBetaBanner() {
   return (
     <div className="rounded-[6px] border border-marigold/50 bg-marigold-soft px-4 py-3 text-[13px] leading-relaxed text-[#5a3e00]">
       <strong>Community beta:</strong> CouponLoop is an independent project. Please review these policies before using the service.

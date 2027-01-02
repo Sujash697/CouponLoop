@@ -55,6 +55,7 @@ export function FaqPage() {
     ['What are the reporting rules for Common coupons?', 'Report each Common unlock as Worked (with proof), Didn’t work (with a reason and proof), or Not used yet. Unreported and “Not used yet” coupons count toward your limit of 2 unused coupons; unused no-expiry coupons stop counting 30 days after unlock.'],
     ['Can I share a coupon that is already on CouponLoop?', 'No. A coupon with the same brand and code is rejected with “This coupon is already on CouponLoop.”, as is the same specific redemption link. Plain home page links may be shared again.'],
     ['Does CouponLoop use a real ad network?', 'No. The current provider is a clearly labelled test ad. No real ad network is connected.'],
+    ['How do I delete my account and data?', `Open the account menu (Profile) → Delete account & data, type DELETE, and confirm. You can also request deletion by emailing ${SITE.contactEmail}. Once deleted, signing in with Google again later creates a brand-new account — account blocking is separate and is only used to ban abusive users.`],
     ['How do I request removal or contact support?', `Email ${SITE.contactEmail} with the coupon brand and reason for your request.`],
   ];
 

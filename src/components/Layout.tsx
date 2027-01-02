@@ -26,6 +26,24 @@ export function Layout() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [noticeBanner, setNoticeBanner] = useState<string | null>(() => {
+    const notice = new URLSearchParams(window.location.search).get('notice');
+    if (notice === 'account_deleted') return 'Your account and data have been deleted.';
+    if (notice === 'deletion_requested') return 'Deletion request opened. You have been signed out.';
+    return null;
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (!params.has('notice')) return;
+    params.delete('notice');
+    const cleanSearch = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${location.pathname}${cleanSearch ? `?${cleanSearch}` : ''}${location.hash}`,
+    );
+  }, [location.pathname, location.search, location.hash]);
 
   const loadUnreadCount = async () => {
     const client = supabase;
@@ -64,6 +82,7 @@ export function Layout() {
       '/privacy': 'Privacy policy — CouponLoop',
       '/terms': 'Terms of use — CouponLoop',
       '/contact': 'Contact — CouponLoop',
+      '/delete-account': 'Delete account & data — CouponLoop',
       '/admin': 'Admin — CouponLoop',
     };
     const nextTitle = location.pathname.startsWith('/coupon/')
@@ -122,7 +141,7 @@ export function Layout() {
     if (res.error) setSignInError(res.error);
   };
 
-  const hideSignInBanner = ['/share', '/my-coupons', '/wallet', '/notifications', '/admin'].includes(location.pathname);
+  const hideSignInBanner = ['/share', '/my-coupons', '/wallet', '/notifications', '/admin', '/delete-account'].includes(location.pathname);
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip bg-cream text-ink">
@@ -273,6 +292,14 @@ export function Layout() {
                         Admin
                       </NavLink>
                     ) : null}
+                    <NavLink
+                      to="/delete-account"
+                      role="menuitem"
+                      className="block rounded-md px-3 py-2 text-[14px] font-semibold text-danger no-underline hover:bg-danger-soft/60"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Delete account &amp; data
+                    </NavLink>
                     <Button
                       type="button"
                       variant="ghost"
@@ -369,7 +396,23 @@ export function Layout() {
       {!hideSignInBanner ? <GuestSignInBanner /> : null}
 
       <main id="main" className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-28 sm:px-6 sm:py-8 sm:pb-10">
-        {profile?.is_blocked ? (
+        {noticeBanner ? (
+          <div
+            className="mb-5 flex items-center justify-between gap-3 rounded-[8px] border-2 border-success/40 bg-success-soft px-4 py-3 text-[14px] font-medium text-ink"
+            role="status"
+          >
+            <span>{noticeBanner}</span>
+            <button
+              type="button"
+              onClick={() => setNoticeBanner(null)}
+              className="shrink-0 rounded px-2 py-1 text-[13px] font-semibold text-ink-muted hover:text-ink"
+              aria-label="Dismiss message"
+            >
+              Dismiss
+            </button>
+          </div>
+        ) : null}
+        {profile?.is_blocked && location.pathname !== '/delete-account' ? (
           <div className="mx-auto max-w-2xl rounded-[8px] border-2 border-danger/50 bg-danger-soft px-6 py-12 text-center" role="alert">
             <p className="font-heading text-[28px] font-extrabold text-danger">Account blocked</p>
             <p className="mt-2 text-[15px] leading-relaxed text-ink">
@@ -395,6 +438,7 @@ export function Layout() {
             <NavLink to="/privacy" className="text-ink-muted hover:text-ink">Privacy</NavLink>
             <NavLink to="/terms" className="text-ink-muted hover:text-ink">Terms</NavLink>
             <NavLink to="/contact" className="text-ink-muted hover:text-ink">Contact</NavLink>
+            <NavLink to="/delete-account" className="text-ink-muted hover:text-ink">Delete account</NavLink>
             {!user && configured && !loading ? (
               <Button type="button" variant="ghost" onClick={handleSignIn} className="min-h-0 px-0 py-0 text-[13px] font-normal text-ink-muted underline hover:bg-transparent hover:text-ink">Sign in</Button>
             ) : null}

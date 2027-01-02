@@ -9,6 +9,10 @@ export interface Profile {
   is_blocked: boolean;
 }
 
+export interface SignOutOptions {
+  redirectTo?: string;
+}
+
 export interface AuthState {
   configured: boolean;
   loading: boolean;
@@ -18,7 +22,7 @@ export interface AuthState {
   isAdmin: boolean;
   refreshProfile: () => Promise<void>;
   signInWithGoogle: () => Promise<{ error?: string }>;
-  signOut: () => Promise<void>;
+  signOut: (options?: SignOutOptions) => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthState | undefined>(undefined);
