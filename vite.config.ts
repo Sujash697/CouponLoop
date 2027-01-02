@@ -54,7 +54,14 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // Never cache API calls or storage (coupon codes/screenshots are private).
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/assets\//],
+        // Never intercept static files (sitemap.xml, robots.txt, Google verification HTML, assets, etc.).
+        navigateFallbackDenylist: [
+          /^\/assets\//,
+          /^\/sitemap\.xml$/,
+          /^\/robots\.txt$/,
+          /^\/google[a-z0-9]+\.html$/,
+          /\/[^/?]+\.[^/]+$/,
+        ],
         runtimeCaching: [],
       },
     }),
