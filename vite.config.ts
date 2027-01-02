@@ -48,20 +48,15 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Activate new deployments immediately and drop old precached bundles.
+        // Fresh cacheId + cleanupOutdatedCaches purges any poisoned old precache entries.
+        cacheId: 'couponloop-v2',
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        // Never cache API calls or storage (coupon codes/screenshots are private).
-        navigateFallback: '/index.html',
-        // Never intercept static files (sitemap.xml, robots.txt, Google verification HTML, assets, etc.).
-        navigateFallbackDenylist: [
-          /^\/assets\//,
-          /^\/sitemap\.xml$/,
-          /^\/robots\.txt$/,
-          /^\/google[a-z0-9]+\.html$/,
-          /\/[^/?]+\.[^/]+$/,
-        ],
+        // Never precache HTML/JS/CSS: prevents stale deploys and poisoned text/html CSS caches
+        // on Cloudflare Pages. Always let the browser fetch fresh HTML and hashed assets directly.
+        globPatterns: ['manifest.webmanifest'],
+        navigateFallback: null,
         runtimeCaching: [],
       },
     }),

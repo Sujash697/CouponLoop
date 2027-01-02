@@ -20,6 +20,19 @@ if (typeof window !== 'undefined') {
     window.location.reload();
   });
 
+  if ('caches' in window) {
+    // Delete legacy Workbox precaches from before couponloop-v2 (which could hold stale HTML/CSS).
+    void caches.keys().then((keys) => {
+      keys.forEach((key) => {
+        if (key.startsWith('workbox-precache-')) {
+          void caches.delete(key);
+        }
+      });
+    }).catch(() => {
+      // Ignore storage access errors.
+    });
+  }
+
   if ('serviceWorker' in navigator) {
     const hadController = Boolean(navigator.serviceWorker.controller);
     let reloading = false;
