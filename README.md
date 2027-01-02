@@ -47,7 +47,7 @@
 
 | Platform | Status | Download / Access |
 |---|---|---|
-| **Android App (APK Beta)** | `v1.0.0` | [**Download `CouponLoop-v1.0.0.apk`**](https://github.com/Sujash697/CouponLoop/releases/latest) |
+| **Android App (APK Beta)** | `v1.0.1` | [**Download `CouponLoop-v1.0.1.apk`**](https://github.com/Sujash697/CouponLoop/releases/latest) |
 | **Web App / PWA** | `Live` | [**Open `couponloop.pages.dev`**](https://couponloop.pages.dev/) *(install via Add to Home Screen)* |
 | **Google Play Store** | `Planned` | Coming after closed testing & final legal review |
 
@@ -58,7 +58,7 @@
 <br />
 
 1. Open [**GitHub Releases**](https://github.com/Sujash697/CouponLoop/releases/latest) on your Android phone.
-2. Tap **`CouponLoop-v1.0.0.apk`** to download.
+2. Tap **`CouponLoop-v1.0.1.apk`** to download.
 3. Open the downloaded file from your notifications or **Files** app.
 4. If prompted, allow **Install unknown apps** for your browser / Files app.
 5. Tap **Install**, open **CouponLoop**, and sign in with Google *(or browse as a guest!)*
